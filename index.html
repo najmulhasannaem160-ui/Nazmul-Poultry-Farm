@@ -788,6 +788,53 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 #summaryModal .sc-live .scv{font-size:24px!important}
 #summaryModal .mbtns{margin-top:8px!important;gap:8px!important}
 #summaryModal .mbtns .add,#summaryModal .mbtns .tbtn-light{font-size:14px!important;padding:9px 14px!important;margin-top:0!important}
+
+/* ── বিক্রি ফর্ম কমপ্যাক্ট ── */
+.pl-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:4px}
+.pl-row label{font-size:13px}.pl-row input{padding:9px 10px;font-size:15px;margin-top:3px}
+.pl-btn{margin:0!important;padding:10px 14px;white-space:nowrap;height:42px}
+.pl-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pl-b{background:#0e1c26;border:1px solid #ffffff14;border-radius:11px;padding:7px 6px;text-align:center}
+.pl-b span{display:block;font-size:11px;color:#8fa7b6}.pl-b b{font-size:15px;color:#e8edf2}
+.pl-b.pl-g b{color:#3ddc84}.pl-b.pl-r{border-color:#ff4d4d50;background:#2a1010}.pl-b.pl-r b{color:#ff8a8a}
+.pl-full{margin-top:8px;width:100%;padding:9px;font-size:13px}
+.pl-sum{position:sticky;top:0;z-index:5;background:#101d27;padding:6px 0;margin-top:6px}
+
+/* ── বিক্রি ফর্ম আরও ছোট ── */
+.pl-sum{position:static!important;padding:0;margin:4px 0 0;gap:4px}
+.pl-b{padding:4px 4px;border-radius:9px}.pl-b span{font-size:10.5px}.pl-b b{font-size:13.5px}
+#sales .form .fields{gap:8px}#sales .form label{font-size:12.5px}
+#sales .form input{padding:7px 9px;font-size:14px;margin-top:2px}
+.pl-row input{padding:7px 9px;font-size:14px}.pl-btn{height:36px;padding:6px 12px}
+.pl-wrap td,.pl-wrap th{padding:6px 8px;font-size:13px}
+.pl-full{margin-top:6px;padding:7px}
+#sales .form .add{margin-top:8px}
+
+/* ── রোগ পাতা বিস্তারিত ── */
+.dis-g{font-size:13px;font-weight:800;color:#7fe0b0;margin:9px 0 2px}
+.dis-ul{margin:0 0 4px;padding-left:20px}.dis-ul li{font-size:14px;line-height:1.5;margin:1px 0;color:#d7e3ea}
+.dis-pm{width:100%;border-collapse:collapse;margin:4px 0 6px;font-size:13.5px}
+.dis-pm th{width:34%;text-align:left;vertical-align:top;padding:6px 8px;color:#ffd27a;background:#1b2a35;border:1px solid #ffffff12;font-weight:700}
+.dis-pm td{padding:6px 8px;border:1px solid #ffffff12;color:#d7e3ea}
+.dis-pmg{border-color:#f59e0b60}
+.dis-pm,.dis-pm tbody{display:block;width:100%}.dis-pm tr{display:block;margin-bottom:6px;border:1px solid #ffffff14;border-radius:10px;overflow:hidden}
+.dis-pm th,.dis-pm td{display:block;width:auto;border:0;word-break:break-word}.dis-pm th{background:#1b2a35;padding:5px 10px}.dis-pm td{padding:6px 10px;line-height:1.5}
+.dis-pm,.dis-pm *{white-space:normal!important;min-width:0!important;box-sizing:border-box}.dis-pm{max-width:100%}.dis-pm td,.dis-pm th{overflow-wrap:anywhere}
+.jump-row{position:sticky;top:118px;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:6px 2px 8px;margin:-4px 0 6px;background:linear-gradient(#0b1a24f2,#0b1a24f2);scrollbar-width:none}
+.jump-row::-webkit-scrollbar{display:none}.jump-row .dchip{white-space:nowrap;flex:0 0 auto;font-size:13px;padding:7px 12px}
+
+/* ── বিশ্লেষণ: আজকের অবস্থা ও নতুন অংশ ── */
+.an-today{background:linear-gradient(160deg,#142632,#0f1d27);border:1px solid #ffffff14;border-radius:18px;padding:12px;margin:0 0 12px}
+.an-today-h{font-weight:800;font-size:16px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}.an-today-h span{font-size:12px;color:#8fa7b6;font-weight:600}
+.lt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lt{display:flex;gap:7px;align-items:flex-start;background:#0e1c26;border:1px solid #ffffff12;border-radius:12px;padding:8px 7px}
+.lt i{width:11px;height:11px;border-radius:50%;margin-top:4px;flex:0 0 11px;background:#667}.lt.g i{background:#3ddc84;box-shadow:0 0 8px #3ddc8488}.lt.y i{background:#fbbf24;box-shadow:0 0 8px #fbbf2488}.lt.r i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b88}
+.lt small{display:block;font-size:11px;color:#8fa7b6}.lt b{display:block;font-size:14.5px;color:#e8edf2;line-height:1.25}.lt em{display:block;font-style:normal;font-size:10.5px;color:#7f98a8;margin-top:1px}
+.an-spike{margin-top:8px;padding:9px 11px;border-radius:12px;background:#3a1212;border:1px solid #ff6b6b66;color:#ffb3b3;font-size:13.5px;line-height:1.5;font-weight:700}
+.an-adv{margin-top:8px;padding:9px 11px;border-radius:12px;font-size:13.5px;line-height:1.6}.an-adv.bad{background:#2a2410;border:1px solid #fbbf2455;color:#ffe08a}.an-adv.ok{background:#0f2a1c;border:1px solid #3ddc8455;color:#8ff0b8}
+.epef-big{text-align:center;margin:4px 0}.epef-big b{font-size:44px;line-height:1.1}.epef-big span{display:block;font-size:15px;font-weight:800}
+.epef-scale{position:relative;height:9px;border-radius:9px;background:linear-gradient(90deg,#ff6b6b 0 40%,#fbbf24 40% 60%,#7fe0b0 60% 80%,#3ddc84 80%);margin:10px 4px 2px}.epef-scale i{position:absolute;top:-4px;width:4px;height:17px;border-radius:3px;background:#fff;box-shadow:0 0 6px #000;transform:translateX(-50%)}
+.epef-lab{display:flex;justify-content:space-between;font-size:10.5px;color:#7f98a8;margin:0 4px 8px}
 </style>
 <style>
 .lc-grid>.card:last-child:nth-child(odd){grid-column:span 2}
@@ -798,6 +845,53 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 .lc-big{margin:8px 0 4px;padding:10px;border-radius:12px;background:#1aad6e22;text-align:center;font-size:13px}
 .lc-big b{display:block;font-size:24px;color:#3ddc84}
 .lc-big.bad{background:#ff5d5d22}.lc-big.bad b{color:#ff7070}
+</style>
+<style>.lc-ex{font-size:12.5px;line-height:1.6;opacity:.8;margin:0 0 10px;text-align:center}.lc-v{margin:8px 0 2px;padding:9px 10px;border-radius:10px;font-size:13.5px;text-align:center;font-weight:600}.lc-v.ok{background:#1aad6e22;color:#3ddc84}.lc-v.no{background:#ff5d5d22;color:#ff8a8a}.lc-n{font-size:11.5px;opacity:.65;margin-top:6px;line-height:1.6}.lc-grid .card.m-red{background:linear-gradient(135deg,#3a1418,#1d0e12);border-color:#ff5d5d55}</style>
+<style>.nav-long{margin-bottom:6px}.nav-long .nav{display:block;width:100%;text-align:center;font-size:15.5px;font-weight:800;padding:10px 8px;border-radius:13px;border:1.5px solid #ffffff30;color:#fff}</style>
+<style>nav{padding:4px 8px!important}.nav-top2{gap:6px;margin-bottom:4px}.nav-top2 .nav-dash,.nav-g{font-size:14px;padding:6px 6px;border-radius:11px}.nav-long{margin-bottom:4px}.nav-long .nav{font-size:14px;padding:6px 6px;border-radius:11px}.nav-row .nav{font-size:12.5px!important;padding:6px 10px!important}</style>
+<style>.nav-top2{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:6px}
+.nav-top2 .nav-dash{grid-column:1;grid-row:1/3;display:flex;align-items:center;justify-content:center;font-size:16px;padding:6px}
+.nav-top2 .nav-g{grid-column:2;grid-row:1}
+.nav-top2 .nav:not(.nav-dash){grid-column:2;grid-row:2;display:block;width:100%;text-align:center;font-size:14px;font-weight:800;padding:6px;border-radius:11px;border:1.5px solid #ffffff30;color:#fff}</style>
+<style>.nav-top2 .nav-dash{font-size:20px!important;font-weight:900;line-height:1.3}</style>
+<style>.dis-warn{background:#f59e0b1c;border:1px solid #f59e0b55;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.dchip{background:#ffffff10;border:1px solid #ffffff22;color:#cfe3dc;border-radius:999px;padding:6px 13px;font-size:13px}.dchip.on{background:linear-gradient(135deg,#e11d48,#9f1239);border-color:transparent;color:#fff}
+.dis-card{background:#0f1d27;border:1px solid #ffffff1a;border-radius:14px;margin-bottom:8px;overflow:hidden}.dis-card.urgent{border-color:#ef4444aa;background:#2a1216}
+.dis-card summary{list-style:none;padding:12px;display:flex;gap:10px;align-items:center;font-weight:700;font-size:15px;cursor:pointer}.dis-card summary::-webkit-details-marker{display:none}.dis-card summary::after{content:"▾";margin-left:auto;opacity:.6}.dis-card[open] summary::after{content:"▴"}
+.dis-e{font-size:22px}.dis-b{padding:0 14px 12px}.dis-k{font-weight:800;margin-top:8px;color:#7be0b0;font-size:13.5px}.dis-b p{margin:3px 0 0;line-height:1.75;font-size:14px;opacity:.92}</style>
+<style>.dis-n2{margin-top:10px;font-size:12px;line-height:1.7;color:#f5c26b;background:#f59e0b14;border-radius:9px;padding:7px 9px}
+.hh-w{display:flex;flex-direction:column;align-items:flex-end;margin-top:5px;padding-top:5px;border-top:1px solid #ffffff1f}
+.hh-w:empty{display:none}
+.hh-w .db-hero-value b{font-size:17px;font-weight:800}
+.hh-w .hw-g{color:#3ddc84}.hh-w .hw-y{color:#fbbf24}.hh-w .hw-r{color:#ff6b6b}
+.hh-w .hw-sub{font-size:10.5px;color:#9fb3c8;margin-top:1px}
+
+.hh-dates{align-self:stretch;width:100%;box-sizing:border-box}
+.hh-dates .hh-d b{font-size:15px}
+.hh-wt b{font-size:15px}
+.hh-wt .hw-g{color:#3ddc84}.hh-wt .hw-y{color:#fbbf24}.hh-wt .hw-r{color:#ff6b6b}
+.hh-wt small{font-size:10px;color:#9fb3c8;white-space:nowrap}
+
+/* বাচ্চা ও মৃত: ছোট ফর্ম */
+#farm .form{padding:10px 12px;margin-bottom:10px}
+#farm .form .fields{gap:6px 8px}
+#farm .form label{font-size:11.5px}
+#farm .form input,#farm .form select{padding:7px 9px;font-size:14px;min-height:36px;height:36px;margin-top:2px;box-sizing:border-box}
+#farm .form select{width:100%;background:#0d1b2a;color:#e8edf2;border:1px solid #ffffff22;border-radius:10px}
+#farm .form .dc-wide{grid-column:1/-1}
+#farm .form button.add{padding:8px 14px;font-size:14px;margin-top:8px}
+#farm .section{margin:12px 0 8px}
+
+#farm .form{padding:8px 10px!important;border-radius:14px}
+#farm .form .fields{gap:4px 8px!important}
+#farm .form label{font-size:11px!important;gap:0!important}
+#farm .form input,#farm .form select{padding:4px 8px!important;font-size:13px!important;min-height:30px!important;height:30px!important;border-radius:9px!important}
+#farm .form button.add{padding:6px 12px!important;font-size:13px!important;margin-top:6px!important;min-height:0!important}
+
+.kg-tot{grid-column:1/-1}
+.kg-tot input{border-color:#1aad6e88!important}
+.kg-hint{display:block;font-size:12px;color:#3ddc84;margin-top:3px;min-height:0}
+.kg-hint:empty{display:none}
 </style>
 </head>
 <body>
@@ -873,6 +967,7 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
     <div class="hh-dates">
       <span class="hh-d hh-start"><em>📆 ব্যাচ শুরু</em><b id="startText">নেই</b></span>
       <span class="hh-d hh-today"><em>📅 আজকের তারিখ</em><b id="today">—</b></span>
+      <span class="hh-d hh-wt" id="hhW" style="display:none"></span>
     </div>
   </div>
 </div>
@@ -884,15 +979,21 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 <div id="dzTodayCard"></div>
 <div id="farmDoc"></div>
 <div class="section">🐔 মুরগির অবস্থা</div>
+<div style="display:none"><span id="kAge"></span></div>
 <div class="grid grid5">
-  <div onclick="showSummary('farm')" class="card metric m-blue" style="--accent:#3d8bff20"><div class="ico-wrap" style="background:linear-gradient(135deg,#3d8bff,#1a5fff)"><div class="ico">📅</div></div><div class="lab">বয়স</div><div class="val" id="kAge">০ দিন</div></div>
   <div onclick="showSummary('farm')" class="card metric m-blue" style="--accent:#3d8bff20"><div class="ico-wrap" style="background:linear-gradient(135deg,#3d8bff,#1a5fff)"><div class="ico">🐣</div></div><div class="lab">মোট বাচ্চা</div><div class="val" id="kChicks">০</div></div>
-  <div onclick="showSummary('deaths')" class="card metric m-red" style="--accent:#ff4d4d20"><div class="ico-wrap" style="background:linear-gradient(135deg,#ff4d4d,#cc2222)"><div class="ico">☠️</div></div><div class="lab">মৃত</div><div class="val" id="kDead">০</div></div>
-  <div onclick="showSummary('sales')" class="card metric m-amber"><div class="ico-wrap" style="background:linear-gradient(135deg,#d97706,#92400e)"><div class="ico">🛒</div></div><div class="lab">বিক্রিত মুরগি</div><div class="val" id="kSold">০</div></div>
-  <div onclick="showSummary('farm')" class="card metric m-green" style="--accent:#1aad6e20"><div class="ico-wrap" style="background:linear-gradient(135deg,#1aad6e,#0d8050)"><div class="ico">🐔</div></div><div class="lab">বর্তমান আছে</div><div class="val" id="kLive">০</div></div>
-  <div onclick="openFeedPrice()" class="card metric m-amber" style="--accent:#f59e0b20"><div class="ico-wrap" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><div class="ico">💰</div></div><div class="lab">প্রতি মুরগির খরচ</div><div class="val" id="kPerBird">—</div><div class="lab" id="kPerBirdS" style="font-size:10.5px;opacity:.75;margin-top:2px">ফিডের দাম দিতে চাপুন</div></div>
+  <div onclick="showSummary('deaths')" class="card metric m-red" style="--accent:#ff4d4d20"><div class="ico-wrap" style="background:linear-gradient(135deg,#ff4d4d,#cc2222)"><div class="ico">☠️</div></div><div class="lab">মোট মৃত</div><div class="val" id="kDead">০</div></div>
+  <div onclick="showSummary('deaths')" class="card metric"><div class="ico-wrap" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><div class="ico">⚖️</div></div><div class="lab">মৃত্যুর হার (%)</div><div class="val" id="kDeathRate" style="color:#f87171">০%</div></div>
+  <div onclick="showSummary('sales')" class="card metric m-amber"><div class="ico-wrap" style="background:linear-gradient(135deg,#d97706,#92400e)"><div class="ico">🛒</div></div><div class="lab">বিক্রি হয়েছে</div><div class="val" id="kSold">০</div></div>
+  <div onclick="showSummary('farm')" class="card metric m-green" style="--accent:#1aad6e20"><div class="ico-wrap" style="background:linear-gradient(135deg,#1aad6e,#0d8050)"><div class="ico">🐔</div></div><div class="lab">এখন খামারে আছে</div><div class="val" id="kLive">০</div></div>
 </div>
 <div class="hint" id="outHint" style="display:none"></div>
+
+<div class="section">🎯 ওজন ও FCR</div>
+<div class="grid">
+  <div onclick="openAvgWeight()" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#1aad6e,#0d8050)"><div class="ico">⚖️</div></div><div class="lab">মুরগির গড় ওজন</div><div class="val" id="kAvgW">—</div></div>
+  <div onclick="openPage('fcr')" class="card metric m-blue"><div class="ico-wrap" style="background:linear-gradient(135deg,#3d8bff,#1a5fff)"><div class="ico">🎯</div></div><div class="lab">FCR (ফিড ÷ ওজন)</div><div class="val" id="kFcr">—</div></div>
+</div>
 
 <!-- Expenses -->
 <div class="section">💸 খরচের হিসাব</div>
@@ -906,27 +1007,22 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
   <div onclick="showSummary('power')" class="card metric"><div class="ico-wrap" style="background:linear-gradient(135deg,#eab308,#a16207)"><div class="ico">⚡</div></div><div class="lab">বিদ্যুৎ ও জ্বালানি</div><div class="val" style="color:#fde047" id="kPower">৳০</div></div>
 </div>
 
+<div class="section">🐔 প্রতি মুরগির খরচ</div>
+<div class="grid lc-grid">
+  <div onclick="openFeedPrice()" class="card metric m-amber" style="--accent:#f59e0b20"><div class="ico-wrap" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><div class="ico">💰</div></div><div class="lab">খাওয়ানো ফিডে খরচ</div><div class="val" id="kPerBird">—</div><div class="lab" id="kPerBirdS" style="font-size:10.5px;opacity:.75;margin-top:2px">ফিডের দাম দিতে চাপুন</div></div>
+  <div onclick="showSummary('report')" class="card metric"><div class="ico-wrap" style="background:linear-gradient(135deg,#059669,#047857)"><div class="ico">🏷️</div></div><div class="lab">সব ফিড + সব খরচ</div><div class="val" id="kCostPerKg" style="color:#34d399">৳০</div><div class="lab" style="font-size:10.5px;opacity:.75;margin-top:2px">কেনা ফিড ধরে • ÷ মুরগি</div></div>
+  <div id="lcT7" onclick="openLc(7)" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#10b981,#047857)"><div class="ico">💰</div></div><div class="lab">প্রতি মুরগি কত কেজি লাগবে — খাওয়ানো ফিডে খরচ</div><div class="val" id="lcV7">—</div><div class="lab" id="lcS7" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
+  <div id="lcT8" onclick="openLc(8)" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#6366f1,#4338ca)"><div class="ico">🧮</div></div><div class="lab">প্রতি মুরগি কত কেজি লাগবে — সব ফিড + সব খরচ</div><div class="val" id="lcV8">—</div><div class="lab" id="lcS8" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
+</div>
+
 <!-- Sales & Profit -->
 <div class="section">⚖️ লাভ ক্ষতি</div>
 <div style="display:none"><span id="kSales"></span><span id="kProfit"></span><span id="kProfitCard"></span><span id="kProfitIco"></span></div>
-<div class="grid" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
-  <div onclick="showSummary('deaths')" class="card metric"><div class="ico-wrap" style="background:linear-gradient(135deg,#dc2626,#991b1b)"><div class="ico">⚖️</div></div><div class="lab">মৃত্যুর হার</div><div class="val" id="kDeathRate" style="color:#f87171">০%</div></div>
-  <div onclick="showSummary('report')" class="card metric"><div class="ico-wrap" style="background:linear-gradient(135deg,#059669,#047857)"><div class="ico">🏷️</div></div><div class="lab">প্রতি মুরগি মোট খরচ</div><div class="val" id="kCostPerKg" style="color:#34d399;font-size:15px">৳০</div></div>
-</div>
-
-<div class="grid lc-grid" style="grid-template-columns:repeat(2,1fr);margin-top:10px">
-  <div onclick="openLc(1)" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#1aad6e,#0d8050)"><div class="ico">🎯</div></div><div class="lab">খরচ তুলতে মোট কেজি</div><div class="val" id="lcV1">—</div><div class="lab" id="lcS1" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
-  <div onclick="openLc(2)" class="card metric m-blue"><div class="ico-wrap" style="background:linear-gradient(135deg,#3d8bff,#1a5fff)"><div class="ico">⚖️</div></div><div class="lab">জীবিত মুরগির মোট ওজন</div><div class="val" id="lcV2">—</div><div class="lab" id="lcS2" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
-  <div onclick="openLc(3)" class="card metric m-amber"><div class="ico-wrap" style="background:linear-gradient(135deg,#f59e0b,#d97706)"><div class="ico">🐔</div></div><div class="lab">প্রতি মুরগি কত কেজি হলে আসল</div><div class="val" id="lcV3">—</div><div class="lab" id="lcS3" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
-  <div onclick="openLc(4)" class="card metric m-red"><div class="ico-wrap" style="background:linear-gradient(135deg,#ef4444,#b91c1c)"><div class="ico">🏷️</div></div><div class="lab">লাভ হতে সর্বনিম্ন দর</div><div class="val" id="lcV4">—</div><div class="lab" id="lcS4" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
-  <div onclick="openLc(5)" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#059669,#047857)"><div class="ico">📊</div></div><div class="lab">এই দরে বেচলে লাভ/ক্ষতি</div><div class="val" id="lcV5">—</div><div class="lab" id="lcS5" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
-</div>
-
-<!-- Summary -->
-<div class="section">🎯 FCR ও গড় ওজন</div>
-<div class="grid" style="grid-template-columns:repeat(2,1fr)">
-  <div onclick="openPage('fcr')" class="card metric m-blue"><div class="ico-wrap" style="background:linear-gradient(135deg,#3d8bff,#1a5fff)"><div class="ico">🎯</div></div><div class="lab">FCR (ফিড অনুযায়ী ওজন)</div><div class="val" id="kFcr">—</div></div>
-  <div onclick="openAvgWeight()" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#1aad6e,#0d8050)"><div class="ico">⚖️</div></div><div class="lab">পুরো মুরগীর গড় ওজন</div><div class="val" id="kAvgW">—</div></div>
+<div class="grid lc-grid" style="grid-template-columns:repeat(2,1fr)">
+  <div onclick="openLc(6)" class="card metric m-blue"><div class="ico-wrap" style="background:linear-gradient(135deg,#0ea5e9,#0369a1)"><div class="ico">🌾</div></div><div class="lab">কত কেজি দরকার (খাওয়ানো ফিডে)</div><div class="val" id="lcV6">—</div><div class="lab" id="lcS6" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
+  <div onclick="openLc(1)" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#1aad6e,#0d8050)"><div class="ico">🎯</div></div><div class="lab">কত কেজি দরকার (কেনা ফিডে)</div><div class="val" id="lcV1">—</div><div class="lab" id="lcS1" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
+  <div onclick="openLc(4)" class="card metric m-red"><div class="ico-wrap" style="background:linear-gradient(135deg,#ef4444,#b91c1c)"><div class="ico">🏷️</div></div><div class="lab">ন্যূনতম গড় দর (সব মুরগি)</div><div class="val" id="lcV4">—</div><div class="lab" id="lcS4" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
+  <div id="lcT5" onclick="openLc(5)" class="card metric m-green"><div class="ico-wrap" style="background:linear-gradient(135deg,#059669,#047857)"><div class="ico">📊</div></div><div class="lab">এই দরে বিক্রি করলে লাভ/ক্ষতি</div><div class="val" id="lcV5">—</div><div class="lab" id="lcS5" style="font-size:10.5px;opacity:.75;margin-top:2px">চাপুন</div></div>
 </div>
 
 <div class="section">📑 আর্থিক সারাংশ</div>
@@ -954,8 +1050,38 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 <div class="form"><div class="fields">
 <label>তারিখ<input id="deathDate" type="date"></label>
 <label>মৃত পরিমাণ<input id="deathQty" type="number" min="1"></label>
-<label>কারণ<input id="deathReason"></label>
-<label>কী ব্যবস্থা নেওয়া হয়েছে<input id="deathAction" placeholder="যেমন: ওষুধ দিয়েছি, ঘর পরিষ্কার"></label>
+<label>কারণ
+<select id="deathReason" onchange="deathReasonCh()">
+<option value="">— কারণ বেছে নিন —</option>
+<optgroup label="প্রথম ৭ দিন">
+<option>নাভির ইনফেকশন</option>
+<option>কুসুমথলি ইনফেকশন</option>
+<option>ঠান্ডা লেগে (ব্রুডিং কম)</option>
+<option>অতিরিক্ত গরমে (ব্রুডিং বেশি)</option>
+<option>পানি/খাবার খায়নি (দুর্বল বাচ্চা)</option>
+</optgroup>
+<optgroup label="রোগ">
+<option>সাদা ডায়রিয়া (পুলোরাম)</option>
+<option>রক্ত আমাশয় (কক্সিডিওসিস)</option>
+<option>গামবোরো (আইবিডি)</option>
+<option>রানীক্ষেত</option>
+<option>শ্বাসকষ্ট / সিআরডি / ই-কোলাই</option>
+<option>ইনফেকশাস ব্রংকাইটিস (আইবি)</option>
+<option>পেটে পানি জমা (অ্যাসাইটিস)</option>
+</optgroup>
+<optgroup label="অন্যান্য">
+<option>হিটস্ট্রোক (গরমে)</option>
+<option>হঠাৎ মৃত্যু (হার্ট অ্যাটাক)</option>
+<option>পা ভাঙা / চলতে না পারা</option>
+<option>বিষক্রিয়া / ফিডে ছত্রাক</option>
+<option>ইঁদুর / কুকুর / দুর্ঘটনা</option>
+<option>কারণ জানা নেই</option>
+<option value="__other">অন্য কারণ (লিখুন)…</option>
+</optgroup>
+</select></label>
+<label class="dc-wide" id="deathReasonOtherL" style="display:none">অন্য কারণ<input id="deathReasonOther" placeholder="কারণ লিখুন"></label>
+<label>কী ব্যবস্থা নেওয়া হয়েছে<input id="deathAction" list="deathActList" placeholder="বেছে নিন বা লিখুন"></label>
+<datalist id="deathActList"><option value="ওষুধ দিয়েছি"><option value="ভিটামিন/ইলেক্ট্রোলাইট দিয়েছি"><option value="ঘর পরিষ্কার করেছি"><option value="ব্রুডিং তাপ ঠিক করেছি"><option value="ভ্যাকসিন দিয়েছি"><option value="ডাক্তার ডেকেছি"><option value="মৃত মুরগি মাটিতে পুঁতেছি"><option value="কিছু করিনি"></datalist>
 </div><button class="add" onclick="addDeath()">➕ মৃত বাচ্চা যোগ করুন</button></div>
 <div class="wrap"><table><thead><tr><th>তারিখ</th><th>পরিমাণ</th><th>কারণ</th><th>ব্যবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="deathTable"></tbody></table></div>
 
@@ -1054,9 +1180,10 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 <div class="form">
   <div class="fields">
     <label>তারিখ<input id="os_fDate" type="date"></label>
-    <label>বস্তা (সংখ্যা)<input id="os_fBags" type="number" min="0" step="1" placeholder="কত বস্তা" oninput="osLive('feed')"></label>
-    <label>আলাদা কেজি<input id="os_fLoose" type="number" min="0" step=".01" placeholder="বস্তার বাইরে কত কেজি" oninput="osLive('feed')"></label>
-    <label>প্রতি বস্তায় কত কেজি<input id="os_fBagKg" type="number" min="0" step=".01" value="50" oninput="osLive('feed')"></label>
+    <label class="kg-tot">⚖️ মোট ওজন (কেজি) — লিখলেই বস্তা নিজে আসবে<input id="os_fKg" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন: 175" oninput="kgSplit('osf')"><small class="kg-hint" id="os_fKgH"></small></label>
+    <label>বস্তা (সংখ্যা)<input id="os_fBags" type="number" min="0" step="1" placeholder="কত বস্তা" oninput="kgParts('osf')"></label>
+    <label>আলাদা কেজি<input id="os_fLoose" type="number" min="0" step=".01" placeholder="বস্তার বাইরে কত কেজি" oninput="kgParts('osf')"></label>
+    <label>প্রতি বস্তায় কত কেজি<input id="os_fBagKg" type="number" min="0" step=".01" value="50" oninput="kgBagKg('osf')"></label>
     <label>দর/কেজি (৳)<input id="os_fRate" type="number" min="0" step=".01" placeholder="প্রতি কেজির দাম" oninput="osLive('feed')"></label>
     <label>ক্রেতার নাম<input id="os_fBuyer" type="text" placeholder="ঐচ্ছিক"></label>
   </div>
@@ -1104,9 +1231,10 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
   <div class="fields">
     <label>তারিখ<input id="dfDate" type="date" oninput="dfLive()"></label>
     <label>ফিডের নাম<input id="dfName" list="feedNames" placeholder="নাম লিখুন বা নিচে চাপ দিন" oninput="syncChips('dfName')"></label>
-    <label>বস্তা (সংখ্যা)<input id="dfBags" type="number" min="0" step="1" placeholder="কত বস্তা" oninput="dfLive()"></label>
-    <label>আলাদা কেজি<input id="dfLoose" type="number" min="0" step=".01" placeholder="বস্তার বাইরে কত কেজি" oninput="dfLive()"></label>
-    <label>প্রতি বস্তায় কত কেজি<input id="dfBagKg" type="number" min="0" step=".01" value="50" oninput="dfLive()"></label>
+    <label class="kg-tot">⚖️ মোট ওজন (কেজি) — লিখলেই বস্তা নিজে আসবে<input id="dfKg" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন: 175" oninput="kgSplit('df')"><small class="kg-hint" id="dfKgH"></small></label>
+    <label>বস্তা (সংখ্যা)<input id="dfBags" type="number" min="0" step="1" placeholder="কত বস্তা" oninput="kgParts('df')"></label>
+    <label>আলাদা কেজি<input id="dfLoose" type="number" min="0" step=".01" placeholder="বস্তার বাইরে কত কেজি" oninput="kgParts('df')"></label>
+    <label>প্রতি বস্তায় কত কেজি<input id="dfBagKg" type="number" min="0" step=".01" value="50" oninput="kgBagKg('df')"></label>
     <label>নোট<input id="dfNote" placeholder="ঐচ্ছিক"></label>
   </div>
   <div class="chips" id="dfChips"></div>
@@ -1128,7 +1256,14 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 
 <div class="form an-box"><div class="an-title">💰 লাভ-লোকসান বিশ্লেষণ</div><div id="anProfit"></div></div>
 
-
+<div class="form an-box">
+ <div class="an-title">💰 কবে বিক্রি করলে বেশি লাভ</div>
+ <div class="fields">
+  <label>বিক্রির দর (টাকা/কেজি)<input id="anRate" type="number" min="0" step=".01" inputmode="decimal" oninput="anSaveSet()"></label>
+  <label>ফিডের দাম (টাকা/কেজি)<input id="anFeedRate" type="number" min="0" step=".01" inputmode="decimal" oninput="anSaveSet()"></label>
+ </div>
+ <div id="anProj"></div>
+</div>
 
 <div class="form an-box" id="anFcrBox"><div class="an-title">🎯 FCR হিসাব</div>
 <div class="pa-sub" style="margin:14px 0 6px">🤖 অ্যাপের তথ্য থেকে স্বয়ংক্রিয় FCR</div>
@@ -1142,27 +1277,10 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 </div>
 </div>
 
-<div class="form an-box"><div class="an-title">🆚 আগের ব্যাচের সঙ্গে তুলনা</div><div id="anCmp"></div></div>
-
-<div class="form an-box">
- <div class="an-title">🏁 ব্যাচের লক্ষ্য</div>
- <div class="fields">
-  <label>লক্ষ্য FCR<input id="gFcr" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন ১.৬" oninput="anGoalSave()"></label>
-  <label>সর্বোচ্চ মৃত্যুহার (%)<input id="gMort" type="number" min="0" step=".1" inputmode="decimal" placeholder="যেমন ৪" oninput="anGoalSave()"></label>
-  <label>বিক্রির সময় গড় ওজন (গ্রাম)<input id="gWt" type="number" min="0" step="10" inputmode="decimal" placeholder="যেমন ২০০০" oninput="anGoalSave()"></label>
-  <label>নিট লাভ লক্ষ্য (টাকা)<input id="gProfit" type="number" min="0" step="1000" inputmode="decimal" placeholder="যেমন ৫০০০০০" oninput="anGoalSave()"></label>
- </div>
- <div id="anGoals" style="margin-top:10px"></div>
-</div>
-
-<div class="form an-box"><div class="an-title">🍽️ দৈনিক ফিড বনাম স্ট্যান্ডার্ড</div><div id="anFeedCmp"></div></div>
-
 <div class="form an-box"><div class="an-title">☠️ মৃত্যুর বিশ্লেষণ</div><div id="anMort"></div></div>
 
-<div class="form an-box"><div class="an-title">🎯 FCR পূর্বাভাস (আরও কয়দিন রাখলে)</div><div id="anFcrProj"></div></div>
-
 <div class="form an-box">
- <div class="an-title">🌾 ফিড মজুত ও কত দিন চলবে</div>
+ <div class="an-title">🌾 ফিড কতদিন চলবে</div>
  <label class="an-inl">প্রতি বস্তায় কত কেজি (ফিড কেনার হিসাবের জন্য)<input id="anBagKg" type="number" min="1" step=".5" oninput="anSaveSet()"></label>
  <label class="an-inl">ফিডের দাম প্রতি কেজি (৳) — প্রতি মুরগির খরচ হিসাবের জন্য<input id="anFeedKg" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন: 62" oninput="anSaveSet()"></label>
  <div id="anStock"></div>
@@ -1185,15 +1303,30 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
  </details>
 </div>
 
-<div class="form an-box">
- <div class="an-title">💰 কবে বিক্রি করলে বেশি লাভ</div>
+<div class="form an-box"><div class="an-title">🏆 ব্যাচের মান (EPEF)</div><div id="anEpef"></div></div>
+
+<div class="form an-box"><div class="an-title">👥 ক্রেতা অনুযায়ী বিশ্লেষণ</div><div id="anBuyers"></div></div>
+
+<div class="form an-box"><div class="an-title">📈 প্রতি মুরগির জমা খরচ</div><div id="anCostWk"></div></div>
+
+<div class="form an-box"><div class="an-title">🍽️ দৈনিক ফিড বনাম স্ট্যান্ডার্ড</div><div id="anFeedCmp"></div></div>
+
+<div class="form an-box" id="anCmpBox"><div class="an-title">🆚 আগের ব্যাচের সঙ্গে তুলনা</div><div id="anCmp"></div></div>
+
+<div class="form an-box" data-hide="1" style="display:none">
+ <div class="an-title">🏁 ব্যাচের লক্ষ্য</div>
  <div class="fields">
-  <label>বিক্রির দর (টাকা/কেজি)<input id="anRate" type="number" min="0" step=".01" inputmode="decimal" oninput="anSaveSet()"></label>
-  <label>ফিডের দাম (টাকা/কেজি)<input id="anFeedRate" type="number" min="0" step=".01" inputmode="decimal" oninput="anSaveSet()"></label>
+  <label>লক্ষ্য FCR<input id="gFcr" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন ১.৬" oninput="anGoalSave()"></label>
+  <label>সর্বোচ্চ মৃত্যুহার (%)<input id="gMort" type="number" min="0" step=".1" inputmode="decimal" placeholder="যেমন ৪" oninput="anGoalSave()"></label>
+  <label>বিক্রির সময় গড় ওজন (গ্রাম)<input id="gWt" type="number" min="0" step="10" inputmode="decimal" placeholder="যেমন ২০০০" oninput="anGoalSave()"></label>
+  <label>নিট লাভ লক্ষ্য (টাকা)<input id="gProfit" type="number" min="0" step="1000" inputmode="decimal" placeholder="যেমন ৫০০০০০" oninput="anGoalSave()"></label>
  </div>
- <div id="anProj"></div>
+ <div id="anGoals" style="margin-top:10px"></div>
 </div>
-<div id="dzCharts"></div>
+
+<div class="form an-box" data-hide="1" style="display:none"><div class="an-title">🎯 FCR পূর্বাভাস (আরও কয়দিন রাখলে)</div><div id="anFcrProj"></div></div>
+
+<div id="dzCharts" style="display:none"></div>
 </section>
 
 
@@ -1212,6 +1345,16 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 <div id="vacList"></div>
 <div id="vacNotifBox"></div>
 <div class="hint">🔔 সময় হলে অ্যাপ খোলার সাথে সাথে ওয়ার্নিং আসবে, ড্যাশবোর্ডে লাল/হলুদ সতর্কতা দেখাবে এবং ভ্যাকসিন বাটনে লাল সংখ্যা জ্বলবে। ভ্যাকসিন দিলে "✅ দেওয়া হয়েছে" চাপুন — কার্ড সবুজ হয়ে টিক পড়বে।</div>
+</section>
+
+<section id="disease" class="page">
+<div class="section">🩺 রোগ ও প্রতিকার</div>
+<div class="dis-warn">⚠️ এখানকার তথ্য সাধারণ ধারণার জন্য। ওষুধ ও মাত্রা ঠিক করবেন <b>প্রাণিসম্পদ ডাক্তার</b>। বেশি মৃত্যু হলে বা বার্ড ফ্লুর সন্দেহ হলে সাথে সাথে ডাক্তার বা প্রাণিসম্পদ অফিসে জানান।</div>
+<input id="disSearch" type="search" placeholder="🔎 রোগ বা লক্ষণ খুঁজুন (যেমন: সাদা পায়খানা)" oninput="disSearch(this.value)" style="margin:8px 0">
+<div id="disChips" class="dchips"></div>
+<div id="disList"></div>
+<div class="dis-warn" style="margin-top:14px"><b>ওষুধ দেওয়ার আগে মনে রাখুন</b><br>• এখানে শুধু ওষুধের <b>জেনেরিক নাম</b> দেওয়া, কোম্পানির নাম আলাদা হবে। • মাত্রা ও কত দিন দেবেন তা প্যাকেটের লেবেল ও ডাক্তারের কথামতো নিন, আন্দাজে নয়। • অ্যান্টিবায়োটিকের কোর্স শেষ করুন, মাঝপথে বন্ধ করবেন না। • <b>উইথড্রয়াল সময়:</b> ওষুধ দেওয়ার পর কত দিন মুরগি বেচা যাবে না তা লেবেলে দেখে নিন। • একসাথে অনেক ওষুধ মেশাবেন না।</div>
+<div class="dis-warn" style="margin-top:10px"><b>প্রতিরোধের ৫টা নিয়ম</b><br>১) সময়মতো টিকা (ভ্যাকসিন পাতা দেখুন) ২) ঘর, পানি ও লিটার পরিষ্কার-শুকনো ৩) বাইরের লোক ও গাড়ি ঢুকতে না দেওয়া ৪) ভালো মানের বাচ্চা ও ফিড ৫) প্রতিদিন মুরগির আচরণ, পায়খানা ও মৃত্যু লিখে রাখা</div>
 </section>
 
 <section id="notes" class="page">
@@ -1247,5 +1390,5 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 <section id="batches" class="page"><div class="section">🗂️ সব ব্যাচের হিসাব</div><div id="batchesList"></div></section>
 
 </main>
-<script src="app.js?v=34" onerror="(function(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1a0b0b;color:#ffd9d9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 18px/1.7 sans-serif';d.innerHTML='<div style=&quot;font-size:42px&quot;>⚠️</div>app.js ফাইল পাওয়া যাচ্ছে না।<br>GitHub-এ index.html-এর পাশেই <b>app.js</b> নামে ফাইলটি আপলোড করুন (নাম ঠিক এই বানানে), তারপর পেজ রিলোড করুন।';document.body.appendChild(d);var s=document.getElementById('splash');if(s)s.remove()})()"></script>
+<script src="app.js?v=51" onerror="(function(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1a0b0b;color:#ffd9d9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 18px/1.7 sans-serif';d.innerHTML='<div style=&quot;font-size:42px&quot;>⚠️</div>app.js ফাইল পাওয়া যাচ্ছে না।<br>GitHub-এ index.html-এর পাশেই <b>app.js</b> নামে ফাইলটি আপলোড করুন (নাম ঠিক এই বানানে), তারপর পেজ রিলোড করুন।';document.body.appendChild(d);var s=document.getElementById('splash');if(s)s.remove()})()"></script>
 </body></html>

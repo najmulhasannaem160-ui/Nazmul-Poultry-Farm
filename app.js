@@ -188,7 +188,7 @@ if(bsb){bsb.textContent=state.status==="closed"?"✅ সম্পন্ন":"�
 kDeathRate.textContent=(state.chicks?(state.dead/state.chicks*100).toFixed(2):0)+"%";
 renderFcrCards();
 let liveChicks=Math.max(0,(+state.chicks||0)-(+state.dead||0));
-kCostPerKg.textContent=liveChicks?money(c.cost/liveChicks)+"  প্রতি মুরগি":"৳০";
+kCostPerKg.textContent=liveChicks?money(c.cost/liveChicks):"৳০";
 document.getElementById("finCost").textContent=money(c.cost);
 document.getElementById("finInc").textContent=money(c.totalIncome);
 {let nb=document.getElementById("finNetBox");nb.className="fin-box fin-net "+(c.profit>=0?"profit":"loss");
@@ -197,18 +197,19 @@ document.getElementById("finNet").textContent=money(Math.abs(c.profit));}
 }
 function fTotalShow(){let t=document.getElementById("fTotal");if(t)t.value=money((+fChicks.value||0)*(+fPrice.value||0))}
 function saveFarm(){if(!fDate.value){showToast("❌ ব্যাচ শুরুর তারিখ দিন");return}state.startDate=fDate.value;state.chicks=+fChicks.value||0;state.chickPrice=+fPrice.value||0;save();render();showToast("✅ বাচ্চার তথ্য সংরক্ষণ হয়েছে")}
+function deathReasonCh(){var l=document.getElementById("deathReasonOtherL"),s=document.getElementById("deathReason");if(l&&s)l.style.display=s.value==="__other"?"":"none"}
 function addDeath(){
  let q=+deathQty.value||0;if(q<=0){showToast("❌ মৃত মুরগির সংখ্যা লিখুন");return}
  state.deaths=state.deaths||[];
- let drec={date:deathDate.value||todayISO(),qty:q,reason:deathReason.value.trim(),action:deathAction.value.trim(),note:""};
+ let drec={date:deathDate.value||todayISO(),qty:q,reason:(deathReason.value==='__other'?(document.getElementById('deathReasonOther').value||'').trim():deathReason.value.trim()),action:deathAction.value.trim(),note:""};
  let dex=state.deaths.find(r=>r.date===drec.date);
  if(dex)deathMergeInto(dex,drec);else state.deaths.push(drec);
- state.dead=deathTotal();deathQty.value="";deathReason.value="";deathAction.value="";save();render();showToast("✅ মৃত্যু যোগ হয়েছে: "+q+" টি");
+ state.dead=deathTotal();deathQty.value="";deathReason.value="";deathReasonCh();var _o=document.getElementById("deathReasonOther");if(_o)_o.value="";deathAction.value="";save();render();showToast("✅ মৃত্যু যোগ হয়েছে: "+q+" টি");
 }
 function renderDeaths(){
  deathDedupe();
  let a=state.deaths||[];
- deathTable.innerHTML=a.length?a.map((r,i)=>`<tr><td>${r.date||""}</td><td>${r.qty}</td><td>${r.reason||""}</td><td>${r.action||""}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('deaths',${i})">✏️</button><button class="del" onclick="del('deaths',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty">এখনও মৃত বাচ্চার কোনো তথ্য যোগ করা হয়নি</td></tr>`;
+ deathTable.innerHTML=a.length?dsort(a).map(([r,i])=>`<tr><td>${r.date||""}</td><td>${r.qty}</td><td>${r.reason||""}</td><td>${r.action||""}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('deaths',${i})">✏️</button><button class="del" onclick="del('deaths',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty">এখনও মৃত বাচ্চার কোনো তথ্য যোগ করা হয়নি</td></tr>`;
 }
 function renderFarm(){fDate.value=state.startDate;fChicks.value=state.chicks;fPrice.value=state.chickPrice;fTotalShow()}
 const configs={
@@ -225,13 +226,12 @@ host.insertAdjacentHTML("beforeend",`<section id="sales" class="page"><div class
 <div class="form">
 <div class="fields"><label>তারিখ<input id="salesDate" type="date"></label><label>ক্রেতার নাম<input id="salesCustomer" list="customerList" placeholder="যেমন: করিম মিয়া"></label></div>
 <datalist id="customerList"></datalist>
-<div class="section" style="margin:12px 0 6px;font-size:14px">⚖️ পাল্লা যোগ করুন (প্রতি পাল্লায় মুরগি সংখ্যা ও ওজন)</div>
-<div class="fields"><label>মুরগি সংখ্যা<input id="pallaQty" type="number" min="0"></label><label>ওজন (কেজি)<input id="pallaWeight" type="number" min="0" step=".01"></label></div>
-<button class="add" onclick="addPalla()">➕ পাল্লা যোগ করুন</button>
-<div class="wrap" style="margin-top:8px"><table><thead><tr><th>পাল্লা</th><th>মুরগি</th><th>ওজন</th><th>গড়/মুরগি</th><th></th></tr></thead><tbody id="pallaTempTable"></tbody></table></div>
-<div class="hint" id="pallaTotals" style="margin-top:8px"></div>
-<div class="section" style="margin:14px 0 6px;font-size:14px">💵 মোট হিসাব অনুযায়ী দাম</div>
-<div class="fields"><label>দর/কেজি<input id="salesRate" type="number" step=".01" oninput="renderTempPallas()"></label><label>পরিশোধ কত<input id="salesPaid" type="number" min="0" step=".01" placeholder="যত টাকা পেয়েছেন"></label></div>
+<div id="pallaTotals" class="pl-sum"></div>
+<div class="section" style="margin:8px 0 4px;font-size:13px">⚖️ পাল্লা যোগ করুন</div>
+<div class="pl-row"><label>মুরগি সংখ্যা<input id="pallaQty" type="number" min="0" inputmode="numeric"></label><label>ওজন (কেজি)<input id="pallaWeight" type="number" min="0" step=".01" inputmode="decimal"></label><button class="add pl-btn" onclick="addPalla()">➕ যোগ</button></div>
+<div class="wrap pl-wrap" style="margin-top:6px"><table><thead><tr><th>পাল্লা</th><th>মুরগি</th><th>ওজন</th><th>গড়/মুরগি</th><th></th></tr></thead><tbody id="pallaTempTable"></tbody></table></div>
+<div class="section" style="margin:8px 0 4px;font-size:13px">💵 দাম ও পরিশোধ</div>
+<div class="fields"><label>দর/কেজি<input id="salesRate" type="number" step=".01" oninput="renderTempPallas()"></label><label>পরিশোধ কত<input id="salesPaid" type="number" min="0" step=".01" placeholder="যত টাকা পেয়েছেন" oninput="renderTempPallas()"></label></div><button class="tbtn-light pl-full" onclick="payFull()">✔️ সম্পূর্ণ পরিশোধ</button>
 <button class="add" onclick="addSale()" style="margin-top:10px">✅ সম্পূর্ণ বিক্রি সংরক্ষণ করুন</button>
 </div>
 <div class="hint" id="avgAllHint" style="margin-top:10px"></div><div class="section">বিক্রির টেবিল</div><div class="wrap"><table><thead><tr><th>তারিখ</th><th>ক্রেতা</th><th>মুরগি</th><th>ওজন</th><th>দর</th><th>মোট</th><th>পরিশোধ</th><th>বাকি</th><th>গড় ওজন</th><th>অ্যাকশন</th></tr></thead><tbody id="salesTable"></tbody></table></div>
@@ -256,6 +256,7 @@ function addRow(k){
  showToast("✅ যোগ হয়েছে: "+n+" — "+money(q*r));
 }
 let tempPallas=[];
+function dsort(a){return (a||[]).map((r,i)=>[r,i]).sort((x,y)=>String(y[0].date||"").localeCompare(String(x[0].date||""))||y[1]-x[1])}
 function addPalla(){
  let q=+pallaQty.value||0,w=+pallaWeight.value||0;
  if(q<=0||w<=0){showToast("❌ মুরগির সংখ্যা ও ওজন (কেজি) দুটোই লিখুন");return}
@@ -263,12 +264,15 @@ function addPalla(){
  pallaQty.value="";pallaWeight.value="";pallaQty.focus();
  renderTempPallas();
 }
+function payFull(){let w=tempPallas.reduce((x,p)=>x+p.weight,0),r=+salesRate.value||0;if(!(w*r>0)){showToast('❌ আগে পাল্লা ও দর দিন');return}salesPaid.value=Math.round(w*r*100)/100;renderTempPallas()}
 function removePalla(i){tempPallas.splice(i,1);renderTempPallas()}
 function renderTempPallas(){
- pallaTempTable.innerHTML=tempPallas.length?tempPallas.map((p,i)=>`<tr><td>${i+1}</td><td>${p.qty} টি</td><td>${p.weight} কেজি</td><td>${(p.weight/p.qty||0).toFixed(2)} কেজি</td><td><button class="del" onclick="removePalla(${i})">✕</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty">এখনও কোনো পাল্লা যোগ করা হয়নি</td></tr>`;
+ pallaTempTable.innerHTML=tempPallas.length?tempPallas.map((p,i)=>`<tr><td>${i+1}</td><td>${p.qty} টি</td><td>${p.weight} কেজি</td><td>${(p.weight/p.qty||0).toFixed(2)} কেজি</td><td><button class="del" onclick="removePalla(${i})">✕</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty" style="padding:8px">এখনও কোনো পাল্লা নেই</td></tr>`;
  let totQty=tempPallas.reduce((s,p)=>s+p.qty,0),totWeight=tempPallas.reduce((s,p)=>s+p.weight,0);
  let rate=+salesRate.value||0,totMoney=totWeight*rate;
- pallaTotals.innerHTML=tempPallas.length?`মোট পাল্লা: ${tempPallas.length} • মোট মুরগি: ${totQty} টি • মোট ওজন: ${totWeight.toFixed(2)} কেজি • গড় ওজন/মুরগি: ${(totWeight/totQty||0).toFixed(2)} কেজি${rate?`<br><b style="color:#0a7a4f">💰 মোট টাকা: ${money(totMoney)}</b>`:""}`:"";
+ {let nv=document.querySelector("nav");pallaTotals.style.top=(nv?nv.getBoundingClientRect().height:0)+"px";let paid=+salesPaid.value||0,due=totMoney-paid,np=tempPallas.length,avg=totQty?totWeight/totQty:0;
+  let bx=(l,v,c)=>`<div class="pl-b${c?" "+c:""}"><span>${l}</span><b>${v}</b></div>`;
+  pallaTotals.innerHTML=bx("পাল্লা",np)+bx("মুরগি",totQty+" টি")+bx("মোট কেজি",totWeight.toFixed(2))+bx("গড়/মুরগি",avg.toFixed(2)+" কেজি")+bx("মোট টাকা",rate&&np?money(totMoney):"—","pl-g")+bx(due<0?"অতিরিক্ত":"বাকি",rate&&np?money(Math.abs(due)):"—",due>0&&paid>=0&&rate&&np?"pl-r":"pl-g")}
 }
 function toggleDetails(i){let el=document.getElementById("pallaDetail"+i);if(el)el.style.display=el.style.display==="none"?"table-row":"none"}
 async function addSale(){
@@ -281,6 +285,37 @@ async function addSale(){
  tempPallas=[];salesCustomer.value="";salesPaid.value="";salesRate.value="";
  save();render();renderTempPallas();showToast("✅ বিক্রি সংরক্ষণ হয়েছে");
 }
+
+/* ── বিক্রির খসড়া: সম্পূর্ণ না হলেও সেভ থাকে (ব্যাচ অনুযায়ী) ── */
+(function(){
+ const ids=["pallaQty","pallaWeight","salesDate","salesCustomer","salesRate","salesPaid"];
+ const key=()=>"salesDraft_"+((typeof store!=="undefined"&&store.activeId)||"x");
+ const g=id=>document.getElementById(id);
+ function save1(){
+  try{
+   let d={p:tempPallas.slice(),q:g("pallaQty").value,w:g("pallaWeight").value,d:g("salesDate").value,c:g("salesCustomer").value,r:g("salesRate").value,m:g("salesPaid").value};
+   let empty=!d.p.length&&!d.q&&!d.w&&!d.c&&!d.m;
+   if(empty)localStorage.removeItem(key());else localStorage.setItem(key(),JSON.stringify(d));
+  }catch(e){console.error("draft",e)}
+ }
+ function restore(){
+  try{
+   let raw=localStorage.getItem(key()),d=raw?JSON.parse(raw):null;
+   tempPallas=d&&Array.isArray(d.p)?d.p.filter(x=>x&&x.qty>0&&x.weight>0):[];
+   g("pallaQty").value=d?d.q||"":"";g("pallaWeight").value=d?d.w||"":"";
+   g("salesCustomer").value=d?d.c||"":"";g("salesRate").value=d?d.r||"":"";g("salesPaid").value=d?d.m||"":"";
+   if(d&&d.d)g("salesDate").value=d.d;
+   renderTempPallas();
+  }catch(e){}
+ }
+ const h=ev=>{let t=ev.target;if(t&&t.id&&ids.indexOf(t.id)>=0)save1()};document.addEventListener("input",h,true);document.addEventListener("change",h,true);
+ const _ap=addPalla;addPalla=function(){_ap.apply(this,arguments);save1()};
+ const _rp=removePalla;removePalla=function(){_rp.apply(this,arguments);save1()};
+ const _as=addSale;addSale=async function(){let r=await _as.apply(this,arguments);save1();return r};
+ const _sb=switchBatch;switchBatch=function(){_sb.apply(this,arguments);restore()};
+ if(g("pallaQty"))restore();else window.addEventListener("load",restore);
+ window.restoreSalesDraft=restore;
+})();
 function addLitterSale(){
   if(!lsaleQty.value||!lsaleRate.value){alert('পরিমাণ ও দর দিন');return;}
   state.litterSales=state.litterSales||[];
@@ -295,14 +330,14 @@ function addRent(){let amt=+rentAmt.value||0;if(amt<=0){showToast("❌ ভাড
 async function del(k,i){if(!await askConfirm("এই তথ্যটি মুছে ফেলতে চান?"))return;state[k].splice(i,1);if(k==="deaths")state.dead=deathTotal();save();render();showToast("🗑️ মুছে ফেলা হয়েছে")}
 function renderTable(k){
 let a=state[k]||[];let el=document.getElementById(k+"Table");
-el.innerHTML=a.length?a.map((r,i)=>`<tr><td>${r.date||""}</td><td>${r.name||""}</td><td>${r.qty||0}</td><td>${money(r.rate)}</td><td>${money((r.qty||0)*(r.rate||0))}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('${k}',${i})">✏️</button><button class="del" onclick="del('${k}',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">এখনও কোনো হিসাব যোগ করা হয়নি</td></tr>`;
+el.innerHTML=a.length?dsort(a).map(([r,i])=>`<tr><td>${r.date||""}</td><td>${r.name||""}</td><td>${r.qty||0}</td><td>${money(r.rate)}</td><td>${money((r.qty||0)*(r.rate||0))}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('${k}',${i})">✏️</button><button class="del" onclick="del('${k}',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">এখনও কোনো হিসাব যোগ করা হয়নি</td></tr>`;
 }
-function renderSales(){if(!salesDate.value)salesDate.value=todayISO();salesTable.innerHTML=state.sales.length?state.sales.map((r,i)=>{let tot=r.weight*r.rate;let paid=+r.paid||0;let due=tot-paid;let pallas=r.pallas||[];let pc=pallas.length;let detail=pallas.map((p,pi)=>`<tr><td style="padding:4px 8px">পাল্লা ${pi+1}</td><td style="padding:4px 8px">${p.qty} টি</td><td style="padding:4px 8px">${p.weight} কেজি</td><td style="padding:4px 8px">গড়: ${(p.weight/p.qty||0).toFixed(2)} কেজি/মুরগি</td></tr>`).join("");let mainRow=`<tr><td>${r.date||""}</td><td>${r.customer||"—"}</td><td>${r.qty}${pc?` <span style="opacity:.6;font-size:11px">(${pc} পাল্লা)</span>`:""}</td><td>${r.weight}</td><td>${money(r.rate)}</td><td>${money(tot)}</td><td>${money(paid)}</td><td>${due>0?money(due):"—"}</td><td>${(r.weight/r.qty||0).toFixed(2)} কেজি</td><td>${pc?`<button class="tbtn-light" style="padding:5px 8px;font-size:11px;margin-right:4px" onclick="toggleDetails(${i})">বিস্তারিত</button>`:""}<button class="tbtn-light" style="padding:5px 8px;font-size:11px;margin-right:4px" onclick="memoOpen(${i})">🧾 মেমো</button><button class="edt" onclick="openEdit('sales',${i})">✏️</button><button class="del" onclick="del('sales',${i})">মুছুন</button></td></tr>`;let detailRow=pc?`<tr id="pallaDetail${i}" style="display:none"><td colspan="10" style="padding:0;background:#f7f9fa"><table style="width:100%;font-size:12px">${detail}</table></td></tr>`:"";return mainRow+detailRow}).join(""):`<tr><td colspan="10" class="empty">এখনও কোনো বিক্রি যোগ করা হয়নি</td></tr>`;
+function renderSales(){if(!salesDate.value)salesDate.value=todayISO();salesTable.innerHTML=state.sales.length?dsort(state.sales).map(([r,i])=>{let tot=r.weight*r.rate;let paid=+r.paid||0;let due=tot-paid;let pallas=r.pallas||[];let pc=pallas.length;let detail=pallas.map((p,pi)=>`<tr><td style="padding:4px 8px">পাল্লা ${pi+1}</td><td style="padding:4px 8px">${p.qty} টি</td><td style="padding:4px 8px">${p.weight} কেজি</td><td style="padding:4px 8px">গড়: ${(p.weight/p.qty||0).toFixed(2)} কেজি/মুরগি</td></tr>`).join("");let mainRow=`<tr><td>${r.date||""}</td><td>${r.customer||"—"}</td><td>${r.qty}${pc?` <span style="opacity:.6;font-size:11px">(${pc} পাল্লা)</span>`:""}</td><td>${r.weight}</td><td>${money(r.rate)}</td><td>${money(tot)}</td><td>${money(paid)}</td><td>${due>0?money(due):"—"}</td><td>${(r.weight/r.qty||0).toFixed(2)} কেজি</td><td>${pc?`<button class="tbtn-light" style="padding:5px 8px;font-size:11px;margin-right:4px" onclick="toggleDetails(${i})">বিস্তারিত</button>`:""}<button class="tbtn-light" style="padding:5px 8px;font-size:11px;margin-right:4px" onclick="memoOpen(${i})">🧾 মেমো</button><button class="edt" onclick="openEdit('sales',${i})">✏️</button><button class="del" onclick="del('sales',${i})">মুছুন</button></td></tr>`;let detailRow=pc?`<tr id="pallaDetail${i}" style="display:none"><td colspan="10" style="padding:0;background:#f7f9fa"><table style="width:100%;font-size:12px">${detail}</table></td></tr>`:"";return mainRow+detailRow}).join(""):`<tr><td colspan="10" class="empty">এখনও কোনো বিক্রি যোগ করা হয়নি</td></tr>`;
 let names=[...new Set(state.sales.map(r=>r.customer).filter(Boolean))];
 customerList.innerHTML=names.map(n=>`<option value="${n}">`).join("");
 {let a=allWeightStats(),h=document.getElementById("avgAllHint");if(h)h.innerHTML=a.q?`⚖️ <b>মোট গড় ওজন (পাইকারি + খুচরা + গিফট/নিজের): ${a.avg.toFixed(2)} কেজি/মুরগি</b><br>মোট ${fmt(a.q,0)} টি • মোট ওজন ${fmt(a.w)} কেজি`:""}
 }
-function renderRent(){let a=state.rent||[];rentTable.innerHTML=a.length?a.map((r,i)=>`<tr><td>${r.date||""}</td><td>${r.desc||""}</td><td>${money(r.amt)}</td><td>${money(r.paid)}</td><td>${money((r.amt||0)-(r.paid||0))}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('rent',${i})">✏️</button><button class="del" onclick="del('rent',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">এখনও কোনো ভাড়ার হিসাব যোগ করা হয়নি</td></tr>`}
+function renderRent(){let a=state.rent||[];rentTable.innerHTML=a.length?dsort(a).map(([r,i])=>`<tr><td>${r.date||""}</td><td>${r.desc||""}</td><td>${money(r.amt)}</td><td>${money(r.paid)}</td><td>${money((r.amt||0)-(r.paid||0))}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('rent',${i})">✏️</button><button class="del" onclick="del('rent',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">এখনও কোনো ভাড়ার হিসাব যোগ করা হয়নি</td></tr>`}
 
 function renderLitterSales(){
   let ls=state.litterSales||[];
@@ -310,7 +345,7 @@ function renderLitterSales(){
   let ltEl=document.getElementById("lsaleTotal");
   if(ltEl)ltEl.textContent=money(lt);
   let ltTbl=document.getElementById("lsaleTable");
-  if(ltTbl)ltTbl.innerHTML=ls.length?ls.map((r,i)=>`<tr><td>${r.date||""}</td><td>${r.qty} কেজি</td><td>${money(r.rate)}</td><td>${money((+r.qty||0)*(+r.rate||0))}</td><td>${r.buyer||"—"}</td><td><button class="del" onclick="delLitter(${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">এখনও কোনো লিটার বিক্রি যোগ করা হয়নি</td></tr>`;
+  if(ltTbl)ltTbl.innerHTML=ls.length?dsort(ls).map(([r,i])=>`<tr><td>${r.date||""}</td><td>${r.qty} কেজি</td><td>${money(r.rate)}</td><td>${money((+r.qty||0)*(+r.rate||0))}</td><td>${r.buyer||"—"}</td><td><button class="del" onclick="delLitter(${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="6" class="empty">এখনও কোনো লিটার বিক্রি যোগ করা হয়নি</td></tr>`;
 }
 // ══════ রিপোর্ট (মাস ফিল্টার, PDF, Excel) ══════
 const bnMonth=ym=>{let a=String(ym).split("-");return new Date(+a[0],+a[1]-1,1).toLocaleDateString("bn-BD",{month:"long",year:"numeric"})};
@@ -549,9 +584,9 @@ function renderWorkers(){
  }
  wSummary.innerHTML=h;
  let ab=state.absences||[];
- absTable.innerHTML=ab.length?ab.map((r,i)=>`<tr><td>${r.date}</td><td>${esc(r.note||"")}</td><td><button class="del" onclick="del('absences',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="3" class="empty">এখনও কোনো দিনের হাজিরা কাটা হয়নি</td></tr>`;
+ absTable.innerHTML=ab.length?dsort(ab).map(([r,i])=>`<tr><td>${r.date}</td><td>${esc(r.note||"")}</td><td><button class="del" onclick="del('absences',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="3" class="empty">এখনও কোনো দিনের হাজিরা কাটা হয়নি</td></tr>`;
  let a=state.workers||[];
- workersTable.innerHTML=a.length?a.map((r,i)=>`<tr><td>${r.date||""}</td><td>${money(r.amount)}</td><td>${esc(r.note||"")}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('workers',${i})">✏️</button><button class="del" onclick="del('workers',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="4" class="empty">এখনও কোনো টাকা নেওয়ার হিসাব নেই</td></tr>`;
+ workersTable.innerHTML=a.length?dsort(a).map(([r,i])=>`<tr><td>${r.date||""}</td><td>${money(r.amount)}</td><td>${esc(r.note||"")}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('workers',${i})">✏️</button><button class="del" onclick="del('workers',${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="4" class="empty">এখনও কোনো টাকা নেওয়ার হিসাব নেই</td></tr>`;
 }
 function renderBatchBar(){
  batchSelect.innerHTML=store.batches.map(b=>`<option value="${b.id}" ${b.id===store.activeId?"selected":""}>${b.status==="closed"?"✅ ":"🟢 "}${b.name}</option>`).join("");
@@ -775,7 +810,7 @@ async function addOtherSale(type){
   if(!state.otherSales)state.otherSales={litter:[],chicken:[],bag:[],feed:[]};
   if(!state.otherSales[type])state.otherSales[type]=[];
   state.otherSales[type].push(rec);
-  if(type==="feed"){v("os_fBags").value="";v("os_fLoose").value="";}
+  if(type==="feed"){v("os_fBags").value="";v("os_fLoose").value="";v("os_fKg").value="";v("os_fKgH").textContent="";}
   else{v(c.qty).value="";if(type==="chicken")v("os_cPcs").value="";}
   v(c.rate).value="";v(c.buyer).value="";
   save();render();
@@ -812,7 +847,7 @@ async function delGift(i){
 function renderGifts(){
   let a=state.gifts||[],tb=document.getElementById("giftTable");if(!tb)return;
   let q=giftPcs(),w=sumOf(a,r=>r.weight);
-  tb.innerHTML=a.length?a.map((r,i)=>`<tr><td>${r.date||"—"}</td><td>${esc(r.kind||"গিফট")}</td><td>${esc(r.name)||"—"}</td><td>${fmt(r.qty,0)} টি</td><td>${fmt(r.weight)} কেজি</td><td>${(+r.qty)?(r.weight/r.qty).toFixed(2):"—"} কেজি</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('gift',${i})">✏️</button><button class="del" onclick="delGift(${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="7" class="empty">এখনও কোনো গিফট / নিজের খাওয়ার হিসাব নেই</td></tr>`;
+  tb.innerHTML=a.length?dsort(a).map(([r,i])=>`<tr><td>${r.date||"—"}</td><td>${esc(r.kind||"গিফট")}</td><td>${esc(r.name)||"—"}</td><td>${fmt(r.qty,0)} টি</td><td>${fmt(r.weight)} কেজি</td><td>${(+r.qty)?(r.weight/r.qty).toFixed(2):"—"} কেজি</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('gift',${i})">✏️</button><button class="del" onclick="delGift(${i})">মুছুন</button></td></tr>`).join(""):`<tr><td colspan="7" class="empty">এখনও কোনো গিফট / নিজের খাওয়ার হিসাব নেই</td></tr>`;
   let set=(id,t)=>{let el=document.getElementById(id);if(el)el.textContent=t};
   set("os_gTot","🎁 মোট: "+fmt(q,0)+" টি • "+fmt(w)+" কেজি");
   set("os_gSum",fmt(q,0)+" টি");
@@ -845,7 +880,7 @@ function renderOtherSales(){
     let tot=r=>`<td style="color:#3ddc84;font-weight:700">${money((+r.qty||0)*(+r.rate||0))}</td>`;
     let buyer=r=>`<td>${esc(r.buyer)||"—"}</td>`;
     let ncol=type==="feed"?8:type==="chicken"?7:6;
-    tbl.innerHTML=rows.length?rows.map((r,i)=>{
+    tbl.innerHTML=rows.length?dsort(rows).map(([r,i])=>{
       if(type==="feed"){let hb=r.bags!==undefined;return `<tr><td>${r.date||"—"}</td><td>${hb?fmt(r.bags,0)+" বস্তা":"—"}</td><td>${(hb?fmt(r.loose):fmt(r.qty))+" কেজি"}</td><td>${fmt(r.qty)} কেজি</td><td>${money(r.rate)}</td>${tot(r)}${buyer(r)}${acts(i)}</tr>`}
       if(type==="chicken")return `<tr><td>${r.date||"—"}</td><td>${r.pcs?fmt(r.pcs,0)+" টি":"—"}</td><td>${fmt(r.qty)} কেজি</td><td>${money(r.rate)}</td>${tot(r)}${buyer(r)}${acts(i)}</tr>`;
       if(type==="bag")return `<tr><td>${r.date||"—"}</td><td>${fmt(r.qty,0)} পিস</td><td>${money(r.rate)}</td>${tot(r)}${buyer(r)}${acts(i)}</tr>`;
@@ -889,7 +924,7 @@ function renderSummaries(){
  // মুরগি বিক্রি
  let sl=state.sales||[],sq=sumOf(sl,r=>r.qty),sw=sumOf(sl,r=>r.weight),st=sumOf(sl,r=>(+r.weight||0)*(+r.rate||0)),sp=sumOf(sl,r=>r.paid);
  let cust=new Set(sl.map(r=>(r.customer||"").trim()).filter(Boolean)).size;
- sumCards("sales",[["🐔","বিক্রিত মুরগি",fmt(sq,0)+" টি"],["⚖️","মোট ওজন",fmt(sw)+" কেজি"],["📏","গড় ওজন/মুরগি (পাইকারি)",sq?(sw/sq).toFixed(2)+" কেজি":"—"],["⚖️","মোট গড় (গিফট+খুচরা সহ)",allWeightStats().q?allWeightStats().avg.toFixed(2)+" কেজি":"—"],["🎁","গিফট/নিজের",fmt(giftPcs(),0)+" টি"],["🏷️","গড় দর/কেজি",sw?money(st/sw):"৳০"],["💰","মোট টাকা",money(st),"#3ddc84"],["✅","পেয়েছি",money(sp)],["⏳","বাকি পাব",money(Math.max(0,st-sp)),st-sp>0?"#ff7070":"#3ddc84"],["👥","ক্রেতা",cust+" জন"],["📦","এখনও বাকি মুরগি",fmt(live,0)+" টি"],["📅","শেষ বিক্রি",lastDate(sl)]]);
+ sumCards("sales",[["🐔","বিক্রিত মুরগি",fmt(sq,0)+" টি"],["⚖️","মোট ওজন",fmt(sw)+" কেজি"],["📏","গড় ওজন/মুরগি (পাইকারি)",sq?(sw/sq).toFixed(2)+" কেজি":"—"],["⚖️","মোট গড় (গিফট+খুচরা সহ)",allWeightStats().q?allWeightStats().avg.toFixed(2)+" কেজি":"—"],["🎁","গিফট/নিজের",fmt(giftPcs(),0)+" টি"],["🏷️","গড় দর/কেজি",sw?money(st/sw):"৳০"],["💰","মোট টাকা",money(st),"#3ddc84"],["✅","পেয়েছি",money(sp)],["⏳","বাকি পাব",money(Math.max(0,st-sp)),st-sp>0?"#ff7070":"#3ddc84"],["👥","ক্রেতা",cust+" জন"],["📦","এখনও অবশিষ্ট মুরগি",fmt(live,0)+" টি"],["📅","শেষ বিক্রি",lastDate(sl)]]);
  // ক্রেতা
  sumCards("customers",[["👥","মোট ক্রেতা",cust+" জন"],["🛒","মোট বিক্রির বার",sl.length],["💰","মোট বিক্রি",money(st),"#3ddc84"],["✅","পরিশোধ",money(sp)],["⏳","মোট বাকি",money(Math.max(0,st-sp)),st-sp>0?"#ff7070":"#3ddc84"]]);
  // অন্যান্য বিক্রি
@@ -952,7 +987,7 @@ function closeStats(){
 function openClose(){
  if(state.status==="closed"){showToast("এই ব্যাচ আগেই ক্লোজ হয়েছে");return}
  let x=closeStats(),bs=x.bs;
- let cards=[["📅","বয়স",days()+" দিন"],["💵","মোট খরচ",money(bs.cost),"#fbbf24"],["💰","মোট আয়",money(bs.sales),"#3ddc84"],[bs.profit>=0?"📈":"📉",bs.profit>=0?"নিট লাভ":"নিট ক্ষতি",money(bs.profit),bs.profit>=0?"#3ddc84":"#ff7070"],["🛒","বিক্রিত মুরগি",fmt(x.sold,0)+" টি"],["🎁","গিফট/নিজের",fmt(x.gift,0)+" টি"],["☠️","মৃত",fmt(x.dead,0)+" টি","#ff7070"],["🐔","খামারে বাকি",fmt(x.live,0)+" টি",x.live>0?"#ffd070":"#3ddc84"],["⏳","ক্রেতার কাছে বাকি",money(x.due),x.due>0?"#ff7070":"#3ddc84"]];
+ let cards=[["📅","বয়স",days()+" দিন"],["💵","মোট খরচ",money(bs.cost),"#fbbf24"],["💰","মোট আয়",money(bs.sales),"#3ddc84"],[bs.profit>=0?"📈":"📉",bs.profit>=0?"নিট লাভ":"নিট ক্ষতি",money(bs.profit),bs.profit>=0?"#3ddc84":"#ff7070"],["🛒","বিক্রিত মুরগি",fmt(x.sold,0)+" টি"],["🎁","গিফট/নিজের",fmt(x.gift,0)+" টি"],["☠️","মৃত",fmt(x.dead,0)+" টি","#ff7070"],["🐔","খামারে অবশিষ্ট",fmt(x.live,0)+" টি",x.live>0?"#ffd070":"#3ddc84"],["⏳","ক্রেতার কাছে বাকি",money(x.due),x.due>0?"#ff7070":"#3ddc84"]];
  let warns=[];
  if(!x.hasSales)warns.push("কোনো বিক্রি যোগ করা হয়নি");
  
@@ -1230,6 +1265,28 @@ function dfLive(){
  el.innerHTML="🍽️ মোট খাবার: <b>"+fmt(kg)+" কেজি</b>"+(ag!==null?" • ⏱️ বয়স: <b>"+ag+" দিন</b>":"")+(kg&&al?" • 🐔 প্রতি মুরগি: <b>"+fmt(kg*1000/al,1)+" গ্রাম</b>":"");
 }
 
+/* ── কেজি লিখলে বস্তা নিজে আসে ── */
+const KG_MAP={df:["dfKg","dfBags","dfLoose","dfBagKg","dfKgH",function(){dfLive()}],osf:["os_fKg","os_fBags","os_fLoose","os_fBagKg","os_fKgH",function(){osLive("feed")}]};
+function _kgBn(n){return Number(n).toLocaleString("bn-BD",{maximumFractionDigits:2})}
+function kgSplit(k){
+ let m=KG_MAP[k],g=id=>document.getElementById(id),kg=+g(m[0]).value||0,bk=+g(m[3]).value||0;
+ if(!(kg>0)){g(m[1]).value="";g(m[2]).value="";g(m[4]).textContent="";m[5]();return}
+ if(!(bk>0)){g(m[1]).value="";g(m[2]).value=kg;g(m[4]).textContent="⚠️ আগে প্রতি বস্তায় কত কেজি তা দিন";m[5]();return}
+ let bags=Math.floor(kg/bk+1e-9),loose=Math.round((kg-bags*bk)*100)/100;
+ g(m[1]).value=bags||"";g(m[2]).value=loose>0?loose:"";
+ g(m[4]).textContent="= "+(bags?_kgBn(bags)+" বস্তা":"")+(bags&&loose>0?" + ":"")+(loose>0?_kgBn(loose)+" কেজি আলাদা":"");
+ m[5]();
+}
+function kgParts(k){
+ let m=KG_MAP[k],g=id=>document.getElementById(id),b=+g(m[1]).value||0,l=+g(m[2]).value||0,bk=+g(m[3]).value||0,t=b*bk+l;
+ g(m[0]).value=t>0?Math.round(t*100)/100:"";g(m[4]).textContent="";m[5]();
+}
+function kgBagKg(k){
+ let m=KG_MAP[k],g=id=>document.getElementById(id);
+ if(+g(m[0]).value>0&&document.activeElement===g(m[3])){kgSplit(k);return}
+ kgParts(k);
+}
+
 // ── একই তারিখের এন্ট্রি যোগ করে এক সারি ──
 function _joinTxt(a,b){a=(a||"").trim();b=(b||"").trim();if(!b)return a;if(!a)return b;return a.toLowerCase().split(/\s*[,|]\s*/).includes(b.toLowerCase())?a:a+", "+b}
 function dfMergeInto(t,n){
@@ -1262,7 +1319,7 @@ function addDailyFeed(){
  let rec={date:v("dfDate").value||todayISO(),name:name,bags:bags,loose:loose,bagKg:bagKg,note:v("dfNote").value.trim()};
  let ex=state.dailyFeed.find(r=>dfKey(r)===dfKey(rec)),merged=false;
  if(ex){dfMergeInto(ex,rec);merged=true}else state.dailyFeed.push(rec);
- v("dfName").value="";syncChips("dfName");v("dfBags").value="";v("dfLoose").value="";v("dfNote").value="";dfLive();
+ v("dfName").value="";syncChips("dfName");v("dfBags").value="";v("dfLoose").value="";v("dfKg").value="";v("dfKgH").textContent="";v("dfNote").value="";dfLive();
  save();render();showToast(merged?"✅ এই তারিখের আগের এন্ট্রির সাথে যোগ হয়েছে — মোট "+fmt(dfKg(ex))+" কেজি":"✅ দৈনিক খাবারের হিসাব সংরক্ষণ হয়েছে");
 }
 function renderDailyFeed(){
@@ -1294,10 +1351,11 @@ function avgBreak(){
  return{rows:rows,q:q,w:w,avg:q?w/q:0};
 }
 function fcrStats(){
- let feed=dailyFeedKg(),a=avgBreak(),live=livePcs(),la=+state.liveAvgWt||0;
+ let feed=dailyFeedKg(),a=avgBreak(),live=livePcs(),la=+state.liveAvgWt||0,est=false;
+ if(!(la>0)&&live>0&&state.startDate&&typeof window.anW0==="function"){let w=window.anW0().w;if(w>0){la=w;est=true}}
  let dead=deathTotal()||(+state.dead||0),birds=Math.max(0,(+state.chicks||0)-dead);
  let tw=a.w+live*la,tg=+state.targetFCR||1.6;
- return{feed:feed,harv:a.w,live:live,la:la,liveW:live*la,tw:tw,fcr:(feed>0&&tw>0)?feed/tw:0,tg:tg,birds:birds,need:feed/tg};
+ return{feed:feed,harv:a.w,live:live,la:la,est:est,liveW:live*la,tw:tw,fcr:(feed>0&&tw>0)?feed/tw:0,tg:tg,birds:birds,need:feed/tg};
 }
 function renderFcrCards(){
  let f=fcrStats(),a=avgBreak();
@@ -1331,7 +1389,7 @@ function fcrCalc(){
  let cards=[["🍽️","মোট খাওয়ানো ফিড",fmt(f.feed)+" কেজি","#fbbf24"],["🎯","টার্গেট FCR",f.tg.toFixed(2)],["⚖️","ফিড অনুযায়ী দরকারি মোট ওজন",fmt(f.need)+" কেজি","#70b8ff"],["🐔","প্রতি মুরগি দরকারি গড় ওজন",f.birds?perNeed.toFixed(2)+" কেজি":"—","#70b8ff"],["📦","এখন পর্যন্ত মোট ওজন",fmt(f.tw)+" কেজি"],["📏","বর্তমান প্রতি মুরগি গড়",f.birds&&f.tw?perNow.toFixed(2)+" কেজি":"—"],["📊","বাস্তব FCR",f.fcr?f.fcr.toFixed(2):"—",f.fcr?(f.fcr<=f.tg?"#3ddc84":"#ff7070"):""]];
  let h=`<div class="pgsum">${cards.map(cardHtml).join("")}</div>`;
  h+=`<div style="font-size:11.5px;color:#7a9aaa;margin-top:8px;line-height:1.6">📦 মোট ওজন = বিক্রি/খুচরা/গিফট/বাসায় খাওয়া ${fmt(f.harv)} কেজি + খামারের ${fmt(f.live,0)} টি মুরগি (আনুমানিক ${fmt(f.liveW)} কেজি)</div>`;
- if(f.live>0&&!f.la)h+=`<div class="warnbox">ℹ️ খামারে ${fmt(f.live,0)} টি মুরগি আছে। তাদের আনুমানিক গড় ওজন দিলে FCR আরও সঠিক হবে।</div>`;
+ if(f.live>0&&f.est)h+=`<div class="warnbox">ℹ️ খামারে ${fmt(f.live,0)} টি মুরগি আছে, তাদের ওজন আপনি দেননি। তাই স্ট্যান্ডার্ড ওজন (প্রতি মুরগি ${fmt(f.la*1000,0)} গ্রাম) ধরে আনুমানিক হিসাব দেখানো হচ্ছে। ওজন নমুনা বা গড় ওজন দিলে আরও ঠিক হবে।</div>`;
  if(f.tw>0){
   if(f.tw>=f.need)h+=`<div class="fcr-verdict good">✅ ওজন ঠিক আছে — ফিড অনুযায়ী ${fmt(f.need)} কেজি দরকার, আছে ${fmt(f.tw)} কেজি (বাড়তি ${fmt(f.tw-f.need)} কেজি)।</div>`;
   else h+=`<div class="fcr-verdict bad">⚠️ ওজন কম — ফিড অনুযায়ী ${fmt(f.need)} কেজি দরকার, আছে ${fmt(f.tw)} কেজি। আরও ${fmt(f.need-f.tw)} কেজি ওজন দরকার${f.birds?" (প্রতি মুরগি আরও প্রায় "+((f.need-f.tw)/f.birds).toFixed(2)+" কেজি)":""}।</div>`;
@@ -1365,8 +1423,8 @@ makePages();
  });
 })();
 window.expJump=function(id){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"})};
-const navItems=[["dashboard","🏠 ড্যাশবোর্ড"],["medschedule","💊 মেডিসিন শিডিউল"],["dailyfeed","🍽️ দৈনিক খাবার"],["analysis","📈 বিশ্লেষণ"],["farm","🐣 বাচ্চা ও মৃত"],["other","🧾 বিভিন্ন খরচ"],["vaccine","💉 ভ্যাকসিন"],["feed","🌾 ফিড"],["medicine","💊 মেডিসিন"],["notes","📝 নোট"],["workers","👷 কর্মচারী"],["customers","👥 ক্রেতা"],["sales","💰 বিক্রি"],["othersales","🛒 অন্যান্য বিক্রি"],["report","📑 রিপোর্ট"],["batchcmp","📊 ব্যাচ তুলনা"],["batches","🗂️ সব ব্যাচ"]];
-const navColors={fcr:"linear-gradient(135deg,#3d8bff,#1a5fff)",batchcmp:"linear-gradient(135deg,#8b5cf6,#6d28d9)",analysis:"linear-gradient(135deg,#0ea5e9,#0369a1)",dashboard:"linear-gradient(135deg,#6366f1,#4f46e5)",farm:"linear-gradient(135deg,#f59e0b,#d97706)",deaths:"linear-gradient(135deg,#ef4444,#b91c1c)",feed:"linear-gradient(135deg,#84cc16,#4d7c0f)",medicine:"linear-gradient(135deg,#a855f7,#7e22ce)",workers:"linear-gradient(135deg,#06b6d4,#0e7490)",other:"linear-gradient(135deg,#f97316,#c2410c)",litter:"linear-gradient(135deg,#a78bfa,#6d28d9)",rent:"linear-gradient(135deg,#14b8a6,#0f766e)",sales:"linear-gradient(135deg,#22c55e,#15803d)",othersales:"linear-gradient(135deg,#f43f5e,#be123c)",customers:"linear-gradient(135deg,#3b82f6,#1d4ed8)",medschedule:"linear-gradient(135deg,#ec4899,#9d174d)",dailyfeed:"linear-gradient(135deg,#f59e0b,#b45309)",vaccine:"linear-gradient(135deg,#22d3ee,#0891b2)",notes:"linear-gradient(135deg,#eab308,#a16207)",report:"linear-gradient(135deg,#0ea5e9,#0369a1)",batches:"linear-gradient(135deg,#8b5cf6,#6d28d9)"};
+const navItems=[["dashboard","🏠 ড্যাশবোর্ড"],["medschedule","💊 মেডিসিন শিডিউল"],["dailyfeed","🍽️ দৈনিক খাবার"],["analysis","📈 বিশ্লেষণ"],["farm","🐣 বাচ্চা ও মৃত"],["other","🧾 বিভিন্ন খরচ"],["vaccine","💉 ভ্যাকসিন"],["disease","🩺 রোগ ও প্রতিকার"],["feed","🌾 ফিড"],["medicine","💊 মেডিসিন"],["notes","📝 নোট"],["workers","👷 কর্মচারী"],["customers","👥 ক্রেতা"],["sales","💰 বিক্রি"],["othersales","🛒 অন্যান্য বিক্রি"],["report","📑 রিপোর্ট"],["batchcmp","📊 ব্যাচ তুলনা"],["batches","🗂️ সব ব্যাচ"]];
+const navColors={disease:"linear-gradient(135deg,#e11d48,#9f1239)",fcr:"linear-gradient(135deg,#3d8bff,#1a5fff)",batchcmp:"linear-gradient(135deg,#8b5cf6,#6d28d9)",analysis:"linear-gradient(135deg,#0ea5e9,#0369a1)",dashboard:"linear-gradient(135deg,#6366f1,#4f46e5)",farm:"linear-gradient(135deg,#f59e0b,#d97706)",deaths:"linear-gradient(135deg,#ef4444,#b91c1c)",feed:"linear-gradient(135deg,#84cc16,#4d7c0f)",medicine:"linear-gradient(135deg,#a855f7,#7e22ce)",workers:"linear-gradient(135deg,#06b6d4,#0e7490)",other:"linear-gradient(135deg,#f97316,#c2410c)",litter:"linear-gradient(135deg,#a78bfa,#6d28d9)",rent:"linear-gradient(135deg,#14b8a6,#0f766e)",sales:"linear-gradient(135deg,#22c55e,#15803d)",othersales:"linear-gradient(135deg,#f43f5e,#be123c)",customers:"linear-gradient(135deg,#3b82f6,#1d4ed8)",medschedule:"linear-gradient(135deg,#ec4899,#9d174d)",dailyfeed:"linear-gradient(135deg,#f59e0b,#b45309)",vaccine:"linear-gradient(135deg,#22d3ee,#0891b2)",notes:"linear-gradient(135deg,#eab308,#a16207)",report:"linear-gradient(135deg,#0ea5e9,#0369a1)",batches:"linear-gradient(135deg,#8b5cf6,#6d28d9)"};
 const navBtn=(x,i)=>{
   const grad=navColors[x[0]]||"linear-gradient(135deg,#1aad6e,#0d8050)";
   const isActive=i===0?"active":"";
@@ -1374,7 +1432,7 @@ const navBtn=(x,i)=>{
   const badge=x[0]==="vaccine"?'<span id="vacBadge"></span>':"";
   return `<button class="nav ${i===0?"nav-dash ":""}${isActive}" data-grad="${grad}" ${style} onclick="go('${x[0]}',this)">${x[1]}${badge}</button>`;
 };
-nav.innerHTML='<div class="nav-top2">'+navBtn(navItems[0],0)+'<button class="nav-g" type="button" onclick="openGraphs()">📊 গ্রাফ</button></div><div class="nav-row">'+navItems.slice(1).map((x,i)=>navBtn(x,i+1)).join("")+'</div>';
+nav.innerHTML='<div class="nav-top2">'+navBtn(navItems[0],0)+'<button class="nav-g" type="button" onclick="openGraphs()">📊 গ্রাফ</button>'+navBtn(navItems[3],3)+'</div><div class="nav-row">'+navItems.map((x,i)=>i>0&&x[0]!=="analysis"?navBtn(x,i):"").join("")+'</div>';
 function go(id,b){
   document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
   document.getElementById(id).classList.add("active");
@@ -1421,7 +1479,7 @@ window.dzTodayCard=function(){
  if(f.fcr)row("🎯",f.fcr<=f.tg?"good":"bad","FCR এখন "+fb(f.fcr,2)+" (টার্গেট "+fb(f.tg,2)+")",f.fcr<=f.tg?"টার্গেটের মধ্যে আছে":"টার্গেটের চেয়ে বেশি, ফিড বা ওজন দেখুন","dashboard");
  // ফিড মজুত
  let fi=window.anFeedInfo?anFeedInfo():null;
- if(fi&&fi.bought>0){let l=fi.left;row("🌾",(fi.stock<=0||(l!==null&&l<=2))?"bad":"","ফিড মজুত "+fb(Math.max(0,fi.stock))+" কেজি"+(l!==null?" — আর প্রায় "+fb(l,1)+" দিন চলবে":""),"","analysis")}
+ if(fi&&fi.bought>0){let l=fi.left;row("🌾",(fi.stock<=0||(l!==null&&l<=2))?"bad":"","ফিডে এখন আছে "+fb(Math.max(0,fi.stock))+" কেজি"+(l!==null?" — আর প্রায় "+fb(l,1)+" দিন চলবে":""),"","analysis")}
  // বিক্রির প্রস্তুতি
  if(age>=28){let lv=livePcs();row("🛒","","বিক্রির সময় কাছে",(lv>0?"খামারে "+bn(lv)+" টি মুরগি। ":"")+"শেষ অ্যান্টিবায়োটিকের উইথড্রয়াল দিন মিলিয়ে নিন।","sales")}
  el.innerHTML=`<div class="dzt"><div class="dzt-head"><b>🗓️ আজকের করণীয়</b><span>${bn(age)} দিন • ${bn(Math.max(0,35-age))} দিন বাকি (৩৫ পর্যন্ত)</span></div>${rows.join("")}</div>`;
@@ -1472,14 +1530,14 @@ window.anFeedInfo=feedInfo;
 function renderStock(){
  let el=$a("anStock");if(!el)return;
  let f=feedInfo();
- if(!(f.bought>0)&&!(f.used>0)){el.innerHTML='<div class="an-alert info">"🌾 ফিড" পেজে ফিড কেনা আর "🍽️ দৈনিক খাবার" পেজে প্রতিদিনের খাবার যোগ করলে মজুত হিসাব এখানে আসবে।</div>';return}
+ if(!(f.bought>0)&&!(f.used>0)){el.innerHTML='<div class="an-alert info">"🌾 ফিড" পেজে ফিড কেনা আর "🍽️ দৈনিক খাবার" পেজে প্রতিদিনের খাবার যোগ করলে ফিডের হিসাব এখানে আসবে।</div>';return}
  let cards=[["কেনা ফিড",fb(f.bought)+" কেজি"],["খাওয়ানো হয়েছে",fb(f.used)+" কেজি"]];
  if(f.sold>0)cards.push(["বিক্রি করা ফিড",fb(f.sold)+" কেজি"]);
- cards.push(["এখন মজুত",fb(f.stock)+" কেজি ("+fb(f.stock/bagKg(),1)+" বস্তা)"]);
+ cards.push(["এখন আছে",fb(f.stock)+" কেজি ("+fb(f.stock/bagKg(),1)+" বস্তা)"]);
  cards.push(["গড় দৈনিক খাবার (শেষ ৩ দিন)",f.avg?fb(f.avg)+" কেজি":"—"]);
  cards.push(["আর কত দিন চলবে",f.left!==null?"প্রায় "+fb(f.left,1)+" দিন":"—"]);
  let al="";
- if(f.stock<0)al='<div class="an-alert bad">মজুত ঋণাত্মক এসেছে। ফিড কেনার এন্ট্রি বাদ পড়েছে কিনা বা প্রতি বস্তার কেজি ঠিক আছে কিনা দেখুন।</div>';
+ if(f.stock<0)al='<div class="an-alert bad">হিসাবে ফিড মাইনাসে গেছে। ফিড কেনার এন্ট্রি বাদ পড়েছে কিনা বা প্রতি বস্তার কেজি ঠিক আছে কিনা দেখুন।</div>';
  else if(f.left!==null&&f.left<=2)al='<div class="an-alert bad">⚠️ ফিড প্রায় শেষ। এখনই কেনার ব্যবস্থা করুন।</div>';
  else if(f.left!==null&&f.left<=4)al='<div class="an-alert info">🔔 ফিড আর কয়েক দিনের। কেনার তারিখ ঠিক করুন।</div>';
  else if(f.left!==null)al='<div class="an-alert good">✅ ফিড আপাতত যথেষ্ট আছে।</div>';
@@ -1561,18 +1619,20 @@ function renderProj(){
  else if(+state.liveAvgWt>0){w0=+state.liveAvgWt;src="FCR মডালে দেওয়া আনুমানিক গড় ওজন থেকে"}
  else{w0=stdAt(age)/1000;src="স্ট্যান্ডার্ড ওজন ধরে (ওজন নমুনা দিলে আরও ঠিক হবে)"}
  let net=salesTotal()+otherSalesGrand()-costSoFar();
- let rows=[],extra=0,maxN=Math.min(7,Math.max(0,42-age));
+ let rows=[],extra=0,extraKg=0,maxN=Math.min(7,Math.max(0,42-age)),fs=fcrStats();
  for(let n=0;n<=maxN;n++){
-  if(n>0)extra+=fi.avg*intakeAt(age+n)/intakeAt(Math.max(1,age-1))*frate;
+  if(n>0){let u=fi.avg*intakeAt(age+n)/intakeAt(Math.max(1,age-1));extra+=u*frate;extraKg+=u}
   let w=w0+(stdAt(age+n)-stdAt(age))/1000;
-  let rev=live*w*rate;
-  rows.push({n:n,age:age+n,w:w,rev:rev,extra:extra,profit:net+rev-extra});
+  let rev=live*w*rate,tw=fs.harv+live*w;
+  rows.push({n:n,age:age+n,w:w,rev:rev,extra:extra,profit:net+rev-extra,fcr:(fs.feed>0&&tw>0)?(fs.feed+extraKg)/tw:0});
  }
  let best=rows.reduce((a,b)=>b.profit>a.profit?b:a,rows[0]);
  let msg=best.n===0?"আজ বিক্রি করাই সবচেয়ে ভালো মনে হচ্ছে।":"আরও "+bn(best.n)+" দিন রাখলে আজকের চেয়ে প্রায় ৳"+fb(best.profit-rows[0].profit,0)+" বেশি লাভ হতে পারে।";
- let h='<div class="an-alert '+(best.n===0?"info":"good")+'"><b>'+msg+'</b></div>';
- h+='<div class="an-proj" style="margin-top:8px"><table><thead><tr><th>কবে</th><th>বয়স</th><th>গড় ওজন</th><th>মুরগি বিক্রি</th><th>বাড়তি ফিড খরচ</th><th>মোট নিট লাভ</th></tr></thead><tbody>';
- rows.forEach(r=>{h+='<tr class="'+(r===best?"best":"")+(r.profit<0?" neg":"")+'"><td>'+(r.n?"+"+bn(r.n)+" দিন":"আজ")+'</td><td>'+bn(r.age)+'</td><td>'+fb(r.w*1000,0)+' গ্রাম</td><td>'+tk(r.rev)+'</td><td>'+(r.extra?tk(r.extra):"—")+'</td><td>'+(r.profit<0?"−":"")+tk(Math.abs(r.profit))+'</td></tr>'});
+ let bf=rows.filter(r=>r.fcr>0).reduce((a,b)=>b.fcr<a.fcr-0.005?b:a,rows.filter(r=>r.fcr>0)[0]);
+ let fmsg=bf?(bf.n===0?"FCR আজই সবচেয়ে ভালো ("+bf.fcr.toFixed(2)+"), বেশি দিন রাখলে FCR খারাপ হবে।":"FCR সবচেয়ে ভালো "+bn(bf.n)+" দিন পরে ("+bf.fcr.toFixed(2)+")."):"";
+ let h='<div class="an-alert '+(best.n===0?"info":"good")+'"><b>'+msg+'</b>'+(fmsg?'<br>'+fmsg+' লক্ষ্য FCR '+fs.tg.toFixed(2)+'।':'')+'</div>';
+ h+='<div class="an-proj" style="margin-top:8px"><table><thead><tr><th>কবে</th><th>বয়স</th><th>গড় ওজন</th><th>মুরগি বিক্রি</th><th>বাড়তি ফিড খরচ</th><th>মোট নিট লাভ</th><th>FCR</th></tr></thead><tbody>';
+ rows.forEach(r=>{h+='<tr class="'+(r===best?"best":"")+(r.profit<0?" neg":"")+'"><td>'+(r.n?"+"+bn(r.n)+" দিন":"আজ")+'</td><td>'+bn(r.age)+'</td><td>'+fb(r.w*1000,0)+' গ্রাম</td><td>'+tk(r.rev)+'</td><td>'+(r.extra?tk(r.extra):"—")+'</td><td>'+(r.profit<0?"−":"")+tk(Math.abs(r.profit))+'</td><td class="'+(r.fcr>fs.tg?"neg":"")+'"><b>'+(r.fcr>0?r.fcr.toFixed(2):"—")+'</b></td></tr>'});
  h+='</tbody></table></div>';
  h+='<div class="an-note">ধরা হয়েছে: খামারে '+bn(live)+' টি মুরগি আছে ও আর মরবে না। ওজন '+src+'; এরপরের দিনগুলোতে স্ট্যান্ডার্ড হারে বাড়বে। দর ও ফিডের দাম একই থাকবে।'+(fi.avg>0?"":" দৈনিক খাবারের হিসাব না থাকায় বাড়তি ফিডের খরচ ধরা হয়নি।")+(frate>0?"":" ফিডের দাম না থাকায় বাড়তি ফিডের খরচ ধরা হয়নি।")+' এটা অনুমান, আসল ফল আপনার মুরগির বৃদ্ধি ও বাজারদরের ওপর নির্ভর করে।</div>';
  el.innerHTML=h;
@@ -1593,6 +1653,7 @@ function anW0(){
  if(+state.liveAvgWt>0)return{w:+state.liveAvgWt,src:"আপনার দেওয়া আনুমানিক গড় ওজন"};
  return{w:stdAt(age)/1000,src:"স্ট্যান্ডার্ড ওজন ধরে"};
 }
+window.anW0=anW0;
 function renderProfit(){
  let el=$a("anProfit");if(!el)return;
  window._anSum=null;
@@ -1612,8 +1673,8 @@ function renderProfit(){
  // ব্রেক-ইভেন
  if(live>0&&state.startDate){
   let need=Math.max(0,-net);
-  if(need<=0)h+='<div class="an-alert good"><b>✅ খরচ উঠে গেছে।</b> বাকি '+bn(live)+' টি মুরগি যে দামেই বিক্রি হোক সেটা লাভ।</div>';
-  else{let be=need/estKg;h+='<div class="an-alert info"><b>⚖️ ব্রেক-ইভেন দর: কেজিতে ৳'+fb(be,1)+'</b><br>বাকি '+bn(live)+' টি মুরগির আনুমানিক ওজন প্রায় '+fb(estKg,0)+' কেজি ('+w0.src+')। খরচ তুলতে আরও ৳'+fb(need,0)+' লাগবে, তাই এর বেশি দরে বেচলে লাভ।'+(lastSaleRate()?'<br>শেষ বিক্রির দর ৳'+fb(lastSaleRate(),0)+(lastSaleRate()>=be?' — এই দরে বেচলে লাভ হবে।':' — এই দরে বেচলে এখনও ক্ষতি।'):'')+'</div>'}
+  if(need<=0)h+='<div class="an-alert good"><b>✅ খরচ উঠে গেছে।</b> অবশিষ্ট '+bn(live)+' টি মুরগি যে দামেই বিক্রি হোক সেটা লাভ।</div>';
+  else{let be=need/estKg;h+='<div class="an-alert info"><b>⚖️ শুধু অবশিষ্ট মুরগির ন্যূনতম দর: কেজিতে ৳'+fb(be,1)+'</b> (যা বিক্রি হয়ে গেছে তা বাদ দিয়ে)<br>অবশিষ্ট '+bn(live)+' টি মুরগির আনুমানিক ওজন প্রায় '+fb(estKg,0)+' কেজি ('+w0.src+')। খরচ তুলতে আরও ৳'+fb(need,0)+' লাগবে, তাই এর বেশি দরে বেচলে লাভ।'+(lastSaleRate()?'<br>শেষ বিক্রির দর ৳'+fb(lastSaleRate(),0)+(lastSaleRate()>=be?' — এই দরে বেচলে লাভ হবে।':' — এই দরে বেচলে এখনও ক্ষতি।'):'')+'</div>'}
  }
  // প্রতি কেজি খরচ
  if(allKg>0){let pk=cost/allKg;h+='<div class="an-note" style="margin:8px 0">📦 <b>প্রতি কেজি মুরগির উৎপাদন খরচ: ৳'+fb(pk,1)+'</b> (মোট ওজন '+fb(allKg,0)+' কেজি'+(estKg?', এর মধ্যে '+fb(estKg,0)+' কেজি আনুমানিক':'')+'). বাজারদর এর চেয়ে বেশি হলে লাভ।</div>'}
@@ -1628,13 +1689,13 @@ function renderProfit(){
    card(pp>=0?"কেজিতে লাভ":"কেজিতে ক্ষতি",(pp<0?"−":"")+"৳"+fb(Math.abs(pp),1),pp>=0?"#3ddc84":"#ff7070",pp>=0?"দর "+fb(pp,1)+" টাকা কমলেও শূন্য":"দর আরও "+fb(-pp,1)+" টাকা বাড়লে শূন্য")+
    card("মোট ওজনে প্রভাব",(pp<0?"−":"")+"৳"+fb(Math.abs(pp*allKg),0),pp>=0?"#3ddc84":"#ff7070","কেজিপ্রতি ফারাক × "+fb(allKg,0)+" কেজি")+'</div>';
  }
- // দর কমলে-বাড়লে বাকি মুরগি বিক্রির পর শেষ লাভ
+ // দর কমলে-বাড়লে অবশিষ্ট মুরগি বিক্রির পর শেষ লাভ
  if(live>0&&estKg>0&&state.startDate){
   let ref=Math.round(avgRate>0?avgRate:(Math.max(0,-net)/estKg)+10),rows=[];
   [-20,-10,0,10,20].forEach(dv=>{let r=ref+dv;if(r>0)rows.push([r,net+estKg*r,dv===0])});
-  h+='<div class="pa-sub">🔮 বাকি '+bn(live)+' টি মুরগি এই দরে বিক্রি হলে শেষ লাভ</div><div class="pa-row" style="font-weight:700;color:#8fb1a0"><span>কেজি দর</span><span>মোট নিট লাভ/ক্ষতি</span></div>'+
+  h+='<div class="pa-sub">🔮 অবশিষ্ট '+bn(live)+' টি মুরগি এই দরে বিক্রি হলে শেষ লাভ</div><div class="pa-row" style="font-weight:700;color:#8fb1a0"><span>কেজি দর</span><span>মোট নিট লাভ/ক্ষতি</span></div>'+
    rows.map(x=>'<div class="pa-row"'+(x[2]?' style="background:#ffffff0d;font-weight:700"':'')+'><span>৳'+bn(x[0])+(x[2]?' (ভিত্তি দর)':'')+'</span><span style="color:'+(x[1]>=0?'#3ddc84':'#ff7070')+'">'+(x[1]<0?'−':'+')+tk(Math.abs(x[1]))+'</span></div>').join("")+
-   '<div class="an-note" style="margin-top:6px">বাকি মুরগির আনুমানিক ওজন '+fb(estKg,0)+' কেজি ধরা ('+w0.src+')।</div>';
+   '<div class="an-note" style="margin-top:6px">অবশিষ্ট মুরগির আনুমানিক ওজন '+fb(estKg,0)+' কেজি ধরা ('+w0.src+')।</div>';
  }
  // খরচের ভাগ (গোল চার্ট)
  if(cost>0){
@@ -1750,15 +1811,33 @@ function renderFcrProj(){
  el.innerHTML=h;
 }
 // ── বিশ্লেষণ: ওপরের এক ঝলক সারাংশ ──
+function anLight(c,t,v,sub){return '<div class="lt '+c+'"><i></i><div><small>'+t+'</small><b>'+v+'</b>'+(sub?'<em>'+sub+'</em>':'')+'</div></div>'}
 function renderAnTop(){
  let el=$a("anTop");if(!el)return;
- let s=window._anSum;
- if(!s){el.innerHTML="";return}
- const tk2=n=>(n<0?"−":"")+"৳"+fb(Math.abs(n),0);
- let c1='<div class="tc"><small>'+(s.net>=0?"এখন পর্যন্ত নিট লাভ":"এখনও ক্ষতিতে")+'</small><b style="color:'+(s.net>=0?"#3ddc84":"#ff7070")+'">'+tk2(s.net)+'</b><em>আয় '+tk2(s.inc)+' − খরচ '+tk2(s.cost)+'</em></div>';
- let c2=s.pp!==null?'<div class="tc"><small>'+(s.pp>=0?"কেজিতে লাভ":"কেজিতে ক্ষতি")+'</small><b style="color:'+(s.pp>=0?"#3ddc84":"#ff7070")+'">'+tk2(s.pp)+'</b><em>দর ৳'+fb(s.avgRate,0)+' − খরচ ৳'+fb(s.pk,0)+'</em></div>':'<div class="tc"><small>কেজিতে লাভ</small><b>—</b><em>বিক্রি বা দর দিলে আসবে</em></div>';
- let c3=s.be===null?'<div class="tc"><small>ব্রেক-ইভেন দর</small><b>—</b><em>বাকি মুরগি নেই</em></div>':(s.be<=0?'<div class="tc"><small>ব্রেক-ইভেন দর</small><b style="color:#3ddc84">✅ উঠে গেছে</b><em>খরচ উঠে গেছে</em></div>':'<div class="tc"><small>ব্রেক-ইভেন দর</small><b style="color:#ffd070">৳'+fb(s.be,0)+'/কেজি</b><em>এর বেশিতে বেচলে লাভ</em></div>');
- el.innerHTML='<div class="an-top">'+c1+c2+c3+'</div>';
+ if(!(+state.chicks>0)){el.innerHTML="";return}
+ let f=fcrStats(),chicks=+state.chicks||0,dead=deathTotal()||(+state.dead||0),mr=chicks?dead/chicks*100:0,age=days();
+ let lim=+state.goalMort>0?+state.goalMort:5,L=[],adv=[];
+ if(f.fcr>0){let r=f.fcr/f.tg,c=r<=1?"g":r<=1.1?"y":"r";L.push(anLight(c,"FCR",f.fcr.toFixed(2),"লক্ষ্য "+f.tg.toFixed(2)+(f.est?" • আনুমানিক":"")));if(c==="r")adv.push("FCR বেশি — ফিডের অপচয়, ফিডারের জায়গা ও মুরগির ওজন দেখুন")}
+ else L.push(anLight("n","FCR","—","ফিড/ওজন দিন"));
+ {let c=mr<=lim*0.6?"g":mr<=lim?"y":"r";L.push(anLight(c,"মৃত্যুহার",mr.toFixed(1)+"%","সীমা "+lim+"%"));if(c==="r")adv.push("মৃত্যু সীমার ওপরে — মৃত্যুর বিশ্লেষণ ও 🩺 রোগ ও প্রতিকার পাতা দেখুন");else if(c==="y")adv.push("মৃত্যু সীমার কাছাকাছি — সতর্ক থাকুন")}
+ {let w=anW0(),std=stdAt(age)/1000,has=wPoints().length>0||(+state.liveAvgWt>0);
+  if(age>=7&&std>0&&has){let r=w.w/std,c=r>=0.97?"g":r>=0.9?"y":"r";L.push(anLight(c,"ওজন",Math.round(w.w*1000)+" গ্রাম","স্ট্যান্ডার্ড "+Math.round(std*1000)));if(c!=="g")adv.push("ওজন স্ট্যান্ডার্ডের চেয়ে কম — ফিড-পানি, ঘরের তাপ ও রোগ পরীক্ষা করুন")}
+  else L.push(anLight("n","ওজন","—","ওজন নমুনা দিন"))}
+ {let fi=feedInfo();
+  if(fi.bought>0&&fi.avg>0){
+   if(fi.stock<0){L.push(anLight("y","ফিড","হিসাব মেলেনি","খাওয়ানো বেশি"));adv.push("ফিড কেনা ও খাওয়ানোর হিসাব মেলেনি — এন্ট্রি দেখুন")}
+   else{let d=fi.left===null?0:fi.left,c=d>=3?"g":d>=1?"y":"r";L.push(anLight(c,"ফিড",d>=60?"৬০+ দিন":Math.floor(d)+" দিন","চলবে"));if(c!=="g")adv.push("ফিড কমে আসছে — আজই ফিড কিনুন")}
+  }else L.push(anLight("n","ফিড","—","হিসাব দিন"))}
+ {let c0=lcCalc(),r5=lcP5(c0);
+  if(r5){let c=r5.net>=0?"g":"r";L.push(anLight(c,"লাভ",(r5.net<0?"−":"")+"৳"+fe(Math.abs(r5.net)),"৳"+fe(c0.price)+" দরে বিক্রি করলে"));if(c==="r")adv.push("এই দরে বিক্রি করলে লোকসান — নিচে 'কবে বিক্রি' দেখুন")}
+  else L.push(anLight("n","লাভ","—","বিক্রির দর দিন"))}
+ let spike="";
+ {let by={};(state.deaths||[]).forEach(r=>{by[r.date]=(by[r.date]||0)+(+r.qty||0)});let ks=Object.keys(by).sort();
+  if(ks.length){let last=ks[ks.length-1],q=by[last],ago=Math.round((new Date(todayISO()+"T00:00:00")-new Date(last+"T00:00:00"))/864e5);
+   let prev=ks.slice(0,-1).map(k=>by[k]),avg=prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:0;
+   if(ago>=0&&ago<=2&&q>=Math.max(5,avg*3,chicks*0.005)){spike='<div class="an-spike">🚨 '+(ago===0?"আজ":ago===1?"গতকাল":"২ দিন আগে")+' হঠাৎ '+bn(q)+' টি মুরগি মরেছে'+(avg>0?' (সাধারণত দিনে '+fb(avg,1)+' টি)':'')+' — ঘর, পানি-ফিড ও লক্ষণ এখনই দেখুন</div>';adv.unshift("হঠাৎ মৃত্যু বেড়েছে — 🩺 রোগ ও প্রতিকার পাতায় লক্ষণ মিলিয়ে দেখুন")}}}
+ let ad=adv.length?'<div class="an-adv bad">👉 '+adv.slice(0,3).join('<br>👉 ')+'</div>':'<div class="an-adv ok">✅ এখন পর্যন্ত সব ঠিক আছে</div>';
+ el.innerHTML='<div class="an-today"><div class="an-today-h">🚦 আজকের অবস্থা <span>বয়স '+bn(age)+' দিন</span></div><div class="lt-grid">'+L.join("")+'</div>'+spike+ad+'</div>';
 }
 // ── বিশ্লেষণ: সেকশন ভাঁজ করা (পছন্দ ফোনে মনে থাকে) ──
 function anFoldGet(){try{return JSON.parse(localStorage.getItem("anFolded")||"[]")}catch(e){return []}}
@@ -1922,8 +2001,8 @@ function perBirdCalc(){
 function renderDashPerBird(){
  let v=$a("kPerBird");if(!v)return;
  let c=perBirdCalc();
- v.textContent=(c.chicks>0&&c.per!==null)?"৳"+fb(c.per,0):"—";
- let s=$a("kPerBirdS");try{renderLcTiles()}catch(e){}if(s)s.textContent=c.chicks>0?("ফিড ৳"+fb(c.price,0)+((+state.feedKgPrice>0)?"":" (গড়)")+" • চাপুন"):"বাচ্চার তথ্য দিন";
+ v.textContent=(c.chicks>0&&c.per!==null)?"৳"+fe(c.per):"—";
+ let s=$a("kPerBirdS");try{renderLcTiles()}catch(e){}if(s)s.textContent=c.chicks>0?("খাওয়ানো ফিড + সব খরচ • ফিড ৳"+fe(c.price)+((+state.feedKgPrice>0)?"":" (গড়)")+"/কেজি"):"বাচ্চার তথ্য দিন";
 }
 window.openGraphs=function(){let m=$a("grModal");if(!m)return;try{renderDashRings()}catch(e){console.error(e)}m.classList.add("show");let b=$a("grBody");if(b)b.scrollTop=0};
 window.closeGraphs=function(){let m=$a("grModal");if(m)m.classList.remove("show")};
@@ -1935,28 +2014,38 @@ window.saveFeedPrice=function(){let v=+$a("fpInput").value;state.feedKgPrice=v>0
 function lcCalc(){
  let bs=batchSummary(state),pb=perBirdCalc(),w0=anW0(),ha=avgBreak();
  let price=+state.projRate||lastSaleRate(),aw=+state.liveAvgWt||0;
- return{cost:bs.cost,alive:pb.alive,chicks:pb.chicks,price:price,aw:aw,w0:w0.w,w0src:w0.src,harv:ha.w,live:livePcs(),
+ return{cost:bs.cost,alive:pb.alive,chicks:pb.chicks,price:price,aw:aw,w0:aw>0?aw:w0.w,w0src:w0.src,wm:w0.w,harv:ha.w,live:livePcs(),
   inc:salesTotal()+otherSalesGrand(),need:price>0?bs.cost/price:0,perNeed:(price>0&&pb.alive>0)?bs.cost/pb.alive/price:0,costPer:pb.alive>0?bs.cost/pb.alive:0};
 }
 function syncShared(){
  let a=+state.feedKgPrice,b=+state.projFeedRate;
  if(a>0&&!(b>0))state.projFeedRate=a;else if(b>0&&!(a>0))state.feedKgPrice=b;
  let ae=document.activeElement,sr=$a("salesRate"),r=+state.projRate||lastSaleRate();
- if(sr&&ae!==sr&&!sr.value&&r>0)sr.value=r;
+ if(sr&&!sr._lcL){sr._lcL=1;sr.addEventListener("input",()=>{sr.dataset.auto="0"})}
+ if(sr&&ae!==sr&&(!sr.value||sr.dataset.auto==="1")&&r>0){sr.value=r;sr.dataset.auto="1"}
+ let fl=$a("fcLive");if(fl&&ae!==fl&&+state.liveAvgWt>0)fl.value=state.liveAvgWt;
  let bk=$a("dfBagKg");if(bk&&ae!==bk&&bk.value==="50"&&+state.feedBagKg>0&&+state.feedBagKg!==50)bk.value=state.feedBagKg;
 }
+function fe(n,d){n=+n||0;return n.toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+function en(s){return String(s||"").replace(/[০-৯]/g,x=>"০১২৩৪৫৬৭৮৯".indexOf(x))}
 function renderLcTiles(){
  try{syncShared()}catch(e){}
  if(!$a("lcV1"))return;
- let c=lcCalc(),set=(i,v,s)=>{$a("lcV"+i).textContent=v;$a("lcS"+i).textContent=s};
- set(1,c.price>0?fb(c.need,0)+" কেজি":"—",c.price>0?"দর ৳"+fb(c.price,0)+"/কেজি":"দর দিতে চাপুন");
- let aw=c.aw>0?c.aw:c.w0;
- set(2,c.alive>0?fb(c.alive*aw,0)+" কেজি":"—",c.alive>0?"গড় "+fb(aw,2)+" কেজি":"বাচ্চার তথ্য দিন");
- let tk=c.harv+c.live*c.w0,be=tk>0?c.cost/tk:0;
- set(4,be>0?"৳"+fb(be,0)+"/কেজি":"—",be>0?"গড় "+fb(c.w0,2)+" কেজি ধরে":"ওজনের তথ্য নেই");
- let r5=lcP5(c);
- set(5,r5?(r5.net>=0?"+৳":"−৳")+fb(Math.abs(r5.net),0):"—",r5?(r5.net>=0?"লাভ":"ক্ষতি")+" • দর ৳"+fb(c.price,0):"দর দিতে চাপুন");
- set(3,c.price>0&&c.alive>0?fb(c.perNeed,2)+" কেজি":"—",c.price>0?"দর ৳"+fb(c.price,0)+"/কেজি":"দর দিতে চাপুন");
+ let c=lcCalc(),set=(i,v,s)=>{let x=$a("lcV"+i);if(!x)return;x.textContent=v;$a("lcS"+i).textContent=s};
+ let pb=perBirdCalc(),dp=c.price>0?"বিক্রির দর ৳"+fe(c.price)+"/কেজি":"দর দিতে চাপুন",cur=c.harv+c.live*c.w0;
+ let nm=(need)=>{let d=cur-need;return "এখন আছে "+fe(cur)+" কেজি • "+(d>=0?"পর্যাপ্ত ✅":"আরও "+fe(-d)+" কেজি লাগবে")};
+ set(6,c.price>0?fe(pb.all/c.price)+" কেজি":"—",c.price>0?nm(pb.all/c.price):dp);
+ set(1,c.price>0?fe(c.need)+" কেজি":"—",c.price>0?nm(c.need):dp);
+ {let rows=[[7,pb.alive>0?pb.all/pb.alive:null],[8,c.alive>0?c.cost/c.alive:null]];
+  rows.forEach(([n,cp])=>{let t=$a("lcT"+n),ok=c.price>0&&cp!==null&&cp>0;
+   if(ok){let need=cp/c.price;set(n,fe(need,2)+" কেজি","৳"+fe(cp,2)+" ÷ ৳"+fe(c.price)+" • এখন গড় "+fe(c.w0,2)+" কেজি");if(t){t.classList.remove("m-red","m-green");t.classList.add(c.w0>=need?"m-green":"m-red")}}
+   else set(n,"—",c.price>0?"বাচ্চার তথ্য দিন":"দর দিতে চাপুন")})}
+ let tk=cur,be=tk>0?c.cost/tk:0;
+ set(4,be>0?"৳"+fe(be)+"/কেজি":"—",be>0?"এর নিচে বিক্রি করলে লোকসান":"ওজনের তথ্য নেই");
+ let r5=lcP5(c),t5=$a("lcT5");
+ set(5,r5?(r5.net>=0?"লাভ ৳":"ক্ষতি ৳")+fe(Math.abs(r5.net)):"—",r5?"প্রতি কেজি ৳"+fe(c.price)+" ধরে":"দর দিতে চাপুন");
+ if(t5){t5.classList.remove("m-red","m-green");if(r5)t5.classList.add(r5.net>=0?"m-green":"m-red")}
+ let k4=$a("kCostPerKg");if(k4)k4.textContent=c.alive>0?"৳"+fe(c.cost/c.alive,2):"—";
 }
 function lcP5(c,p){
  p=p||c.price;let aw=c.aw>0?c.aw:c.w0;if(!(p>0)||!(c.chicks>0))return null;
@@ -1964,51 +2053,63 @@ function lcP5(c,p){
  return{aw:aw,p:p,rev:rev,tot:tot,net:net,per:c.alive>0?net/c.alive:0};
 }
 function lcRow(l,v){return '<div class="lc-row"><span>'+l+'</span><b>'+v+'</b></div>'}
+function lcM(n){return "৳"+fe(n)}
 function lcBody(){
- let k=window._lcK,c=lcCalc(),h="",inP='<label class="lc-in">বিক্রির দর (৳/কেজি)<input id="lcPrice" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন: 160" value="'+(c.price||"")+'" oninput="lcSet()"></label>';
+ let k=window._lcK,c=lcCalc(),h="",W=en(c.w0src),
+ inP='<label class="lc-in">বিক্রির দর (৳ প্রতি কেজি)<input id="lcPrice" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন: 160" value="'+(c.price||"")+'" oninput="lcSet()"></label>',
+ ex=t=>'<div class="lc-ex">'+t+'</div>',cur=c.harv+c.live*c.w0;
  if(k===1){
-  let cur=c.harv+c.live*c.w0,diff=cur-c.need;
-  h=inP+'<div id="lcRes">'+(c.price>0?
-   lcRow("সর্বমোট খরচ",money(c.cost))+lcRow("বসানো দর","৳"+fb(c.price,2)+"/কেজি")+
-   '<div class="lc-big"><span>খরচ তুলতে মোট লাগবে</span><b>'+fb(c.need,0)+' কেজি</b></div>'+
-   lcRow("শেষ গড় ওজন ("+fb(c.w0,2)+" কেজি) ধরে এখনকার মোট",fb(cur,0)+" কেজি")+
-   lcRow(diff>=0?"✅ খরচের চেয়ে বেশি":"⏳ আরও লাগবে",fb(Math.abs(diff),0)+" কেজি")+
-   '<div style="font-size:11.5px;opacity:.65;margin-top:6px">এখনকার মোট = বিক্রি হওয়া ওজন '+fb(c.harv,0)+' + খামারের '+fb(c.live,0)+' টি × '+fb(c.w0,2)+'</div>'
-   :'<div class="hint">উপরে দর লিখুন</div>')+'</div>';
- }else if(k===2){
-  let aw=c.aw>0?c.aw:c.w0;
-  h='<label class="lc-in">গড় ওজন (কেজি/মুরগি)<input id="lcAw" type="number" min="0" step=".01" inputmode="decimal" value="'+(Math.round(aw*100)/100)+'" oninput="lcSet()"></label><div id="lcRes">'+
-   lcRow("মোট বাচ্চা",fb(c.chicks,0)+" টি")+lcRow("জীবিত মুরগি",fb(c.alive,0)+" টি")+
-   '<div class="lc-big"><span>মোট জীবিত মুরগির ওজন হবে</span><b id="lcR2">'+fb(c.alive*aw,0)+' কেজি</b></div>'+
-   '<div style="font-size:11.5px;opacity:.65;margin-top:6px">শেষ গড় ওজন (বিশ্লেষণ থেকে): '+fb(c.w0,2)+' কেজি — '+c.w0src+'</div></div>';
- }else if(k===3){
-  h=inP+'<div id="lcRes">'+(c.price>0&&c.alive>0?
-   lcRow("সর্বমোট খরচ",money(c.cost))+lcRow("জীবিত মুরগি",fb(c.alive,0)+" টি")+lcRow("প্রতি মুরগির খরচ","৳"+fb(c.costPer,2))+
-   '<div class="lc-big'+(c.w0>=c.perNeed?'':' bad')+'"><span>প্রতি মুরগি এত কেজি হলে খরচ উঠবে</span><b>'+fb(c.perNeed,2)+' কেজি</b></div>'+
-   lcRow("শেষ গড় ওজন",fb(c.w0,2)+" কেজি")+
-   lcRow(c.w0>=c.perNeed?"✅ খরচ উঠে গেছে":"⏳ আরও লাগবে",fb(Math.abs(c.w0-c.perNeed),2)+" কেজি/মুরগি")
-   :'<div class="hint">'+(c.alive>0?'উপরে দর লিখুন':'আগে বাচ্চার তথ্য দিন')+'</div>')+'</div>';
+  let diff=cur-c.need;
+  h=ex("মুরগি বিক্রি করে মোট খরচ ফেরত পেতে সব মিলিয়ে কত কেজি মুরগি বিক্রি করতে হবে। ফিড ধরা হয়েছে <b>যত কিনেছেন</b> তত।")+inP+'<label class="lc-in">খামারের মুরগির গড় ওজন (কেজি)<input id="lcAw" type="number" min="0" step=".01" inputmode="decimal" value="'+(Math.round(c.w0*100)/100)+'" oninput="lcSet()"></label>'+'<div id="lcRes">'+(c.price>0?
+   lcRow("এ পর্যন্ত মোট খরচ",lcM(c.cost))+lcRow("বিক্রির দর","৳"+fe(c.price,2)+" প্রতি কেজি")+
+   '<div class="lc-big"><span>খরচ ফেরত পেতে মোট বিক্রি করতে হবে</span><b>'+fe(c.need)+' কেজি</b></div>'+
+   lcRow("প্রতি মুরগিতে (বিক্রি সহ মোট "+fe(c.alive)+" টি)",c.alive>0?fe(c.need/c.alive,2)+" কেজি":"—")+lcRow("এখন মোট ওজন (বিক্রি হয়েছে + খামারে আছে)",fe(cur)+" কেজি")+
+   '<div class="lc-v '+(diff>=0?'ok':'no')+'">'+(diff>=0?'✅ ওজন পর্যাপ্ত, এখনই খরচ উঠে যাবে। বাড়তি '+fe(diff)+' কেজি':'⏳ খরচ উঠতে আরও '+fe(-diff)+' কেজি ওজন লাগবে')+'</div>'+
+   '<div class="lc-n">এখনকার ওজন = বিক্রি হয়েছে '+fe(c.harv)+' কেজি + খামারের '+fe(c.live)+' টি × '+fe(c.w0,2)+' কেজি (গড় ওজন উপরের ঘরের)</div>'
+   :'<div class="hint">উপরে বিক্রির দর লিখুন</div>')+'</div>';
  }else if(k===4){
-  let tk=c.harv+c.live*c.w0,be=tk>0?c.cost/tk:0;
-  h='<div id="lcRes">'+(be>0?
-   lcRow("সর্বমোট খরচ",money(c.cost))+lcRow("বিক্রি হওয়া ওজন",fb(c.harv,0)+" কেজি")+
-   lcRow("খামারের "+fb(c.live,0)+" টি × "+fb(c.w0,2)+" কেজি",fb(c.live*c.w0,0)+" কেজি")+lcRow("মোট ওজন",fb(tk,0)+" কেজি")+
-   '<div class="lc-big"><span>খরচ তুলতে গড়ে সর্বনিম্ন দর</span><b>৳'+fb(be,2)+' /কেজি</b></div>'+
-   '<div style="font-size:11.5px;opacity:.65;margin-top:6px">এর কম দরে বেচলে ক্ষতি হবে। ('+c.w0src+')</div>'
+  let tk=cur,be=tk>0?c.cost/tk:0;
+  h=ex("মুরগির যত ওজন আছে সব এই দরে বিক্রি করলে ঠিক খরচ উঠবে — এর কম দরে বিক্রি করলে ক্ষতি, বেশি দরে বিক্রি করলে লাভ।")+'<div id="lcRes">'+(be>0?
+   lcRow("এ পর্যন্ত মোট খরচ",lcM(c.cost))+lcRow("বিক্রি হয়েছে",fe(c.harv)+" কেজি")+
+   lcRow("খামারে আছে ("+fe(c.live)+" টি × "+fe(c.w0,2)+" কেজি)",fe(c.live*c.w0)+" কেজি")+lcRow("মোট ওজন",fe(tk)+" কেজি")+
+   '<div class="lc-big"><span>ন্যূনতম গড় দর (সব মুরগি)</span><b>৳'+fe(be,2)+' প্রতি কেজি</b></div>'+
+   (c.price>0?'<div class="lc-v '+(c.price>=be?'ok':'no')+'">'+(c.price>=be?'✅ আপনার দর ৳'+fe(c.price)+' এর চেয়ে বেশি, লাভ থাকবে':'⚠️ আপনার দর ৳'+fe(c.price)+' এর চেয়ে কম, ক্ষতি হবে')+'</div>':'')+
+   '<div class="lc-n">খামারের গড় ওজন ধরা হয়েছে — '+W+'</div>'
    :'<div class="hint">ওজনের তথ্য নেই — বিক্রি বা ওজন নমুনা দিন</div>')+'</div>';
  }else if(k===5){
   let aw=c.aw>0?c.aw:c.w0,r=lcP5(c);
-  h=inP+'<label class="lc-in">খামারের মুরগির গড় ওজন (কেজি)<input id="lcAw" type="number" min="0" step=".01" inputmode="decimal" value="'+(+aw.toFixed(2))+'" oninput="lcSet()"></label><div id="lcRes">'+(r?
-   lcRow("এ পর্যন্ত আয়",money(c.inc))+lcRow("বাকি "+fb(c.live,0)+" টি বেচলে",money(r.rev))+lcRow("মোট আয় হবে",money(r.tot))+lcRow("সর্বমোট খরচ",money(c.cost))+
-   '<div class="lc-big'+(r.net>=0?'':' bad')+'"><span>'+(r.net>=0?'নিট লাভ':'নিট ক্ষতি')+'</span><b>৳'+fb(Math.abs(r.net),0)+'</b></div>'+
-   lcRow("প্রতি জীবিত মুরগিতে",(r.per>=0?"লাভ ৳":"ক্ষতি ৳")+fb(Math.abs(r.per),2))
-   :'<div class="hint">উপরে দর লিখুন</div>')+'</div>';
+  h=ex("খামারের অবশিষ্ট মুরগি এই দরে বিক্রি করলে সব মিলিয়ে কত লাভ বা ক্ষতি হবে।")+inP+'<label class="lc-in">খামারের মুরগির গড় ওজন (কেজি)<input id="lcAw" type="number" min="0" step=".01" inputmode="decimal" value="'+(Math.round(aw*100)/100)+'" oninput="lcSet()"></label><div id="lcRes">'+(r?
+   lcRow("এ পর্যন্ত বিক্রি থেকে পেয়েছেন",lcM(c.inc))+lcRow("অবশিষ্ট "+fe(c.live)+" টি বিক্রি করলে পাবেন",lcM(r.rev))+lcRow("মোট আয় হবে",lcM(r.tot))+lcRow("মোট খরচ",lcM(c.cost))+
+   '<div class="lc-big'+(r.net>=0?'':' bad')+'"><span>'+(r.net>=0?'মোট লাভ':'মোট ক্ষতি')+'</span><b>৳'+fe(Math.abs(r.net))+'</b></div>'+
+   lcRow("প্রতি মুরগিতে (বিক্রি সহ মোট "+fe(c.alive)+" টি)",(r.per>=0?"লাভ ৳":"ক্ষতি ৳")+fe(Math.abs(r.per),2))
+   :'<div class="hint">উপরে বিক্রির দর লিখুন</div>')+'</div>';
+ }else if(k===7||k===8){
+  let pb=perBirdCalc(),cp=k===7?(pb.alive>0?pb.all/pb.alive:null):(c.alive>0?c.cost/c.alive:null),
+   lbl=k===7?"খাওয়ানো ফিডে খরচ":"সব ফিড + সব খরচ",need=(c.price>0&&cp>0)?cp/c.price:0,d=c.w0-need;
+  h=ex("উপরের “"+lbl+"” (প্রতি মুরগি)-কে বিক্রির দর দিয়ে ভাগ করলে বোঝা যায় প্রতিটা মুরগি কত কেজি হলে খরচ উঠে আসবে। ফিড ধরা হয়েছে <b>"+(k===7?"শুধু যত খাইয়েছেন":"যত কিনেছেন")+"</b> তত।")+inP+'<div id="lcRes">'+
+   (need>0?
+   lcRow("প্রতি মুরগি — "+lbl,"৳"+fe(cp,2))+lcRow("বিক্রির দর","৳"+fe(c.price,2)+" প্রতি কেজি")+
+   '<div class="lc-big'+(d>=0?'':' bad')+'"><span>প্রতি মুরগি এত কেজি হতে হবে</span><b>'+fe(need,2)+' কেজি</b></div>'+
+   lcRow("এখন গড় ওজন",fe(c.w0,2)+" কেজি")+
+   '<div class="lc-v '+(d>=0?'ok':'no')+'">'+(d>=0?'✅ গড় ওজন পৌঁছে গেছে, বাড়তি '+fe(d,2)+' কেজি':'⏳ প্রতি মুরগি আরও '+fe(-d,2)+' কেজি বাড়তে হবে')+'</div>'+
+   '<div class="lc-n">ভাগ: ৳'+fe(cp,2)+' ÷ ৳'+fe(c.price,2)+' = '+fe(need,2)+' কেজি। দর বদলালে সাথে সাথে বদলে যায়।</div>'
+   :'<div class="hint">'+(c.price>0?'আগে বাচ্চার তথ্য দিন':'উপরে বিক্রির দর লিখুন')+'</div>')+'</div>';
+ }else if(k===6){
+  let pb=perBirdCalc(),fpv=Math.round(pb.price*100)/100,need=c.price>0?pb.all/c.price:0,diff=cur-need;
+  h=ex("মুরগি বিক্রি করে খরচ ফেরত পেতে কত কেজি বিক্রি করতে হবে ও এখন কত আছে। ফিড ধরা হয়েছে <b>শুধু যত কেজি খাইয়েছেন</b> তার দাম, গোডাউনে বাকি ফিড ধরা হয়নি।")+inP+'<label class="lc-in">ফিডের দাম (৳ প্রতি কেজি)'+(pb.auto?' <small>(কেনা থেকে হিসাব)</small>':'')+'<input id="lcFp" type="number" min="0" step=".01" inputmode="decimal" value="'+(fpv||"")+'" oninput="lcSet()"></label><label class="lc-in">খামারের মুরগির গড় ওজন (কেজি)<input id="lcAw" type="number" min="0" step=".01" inputmode="decimal" value="'+(Math.round(c.w0*100)/100)+'" oninput="lcSet()"></label><div id="lcRes">'+
+   lcRow("বাচ্চা কেনা",lcM(pb.chickCost))+lcRow("ফিড বাদে অন্য সব খরচ",lcM(pb.other))+
+   lcRow("ফিড: "+fe(pb.kg)+" কেজি খাইয়েছেন × ৳"+fe(pb.price,2),lcM(pb.feedCost))+lcRow("মোট খরচ",lcM(pb.all))+
+   (c.price>0?'<div class="lc-big"><span>খরচ ফেরত পেতে মোট বিক্রি করতে হবে</span><b>'+fe(need)+' কেজি</b></div>'+
+   lcRow("প্রতি মুরগিতে (বিক্রি সহ মোট "+fe(pb.alive)+" টি)",pb.alive>0?fe(need/pb.alive,2)+" কেজি":"—")+
+   lcRow("এখন মোট ওজন (বিক্রি হয়েছে + খামারে আছে)",fe(cur)+" কেজি")+
+   '<div class="lc-v '+(diff>=0?'ok':'no')+'">'+(diff>=0?'✅ ওজন পর্যাপ্ত, বাড়তি '+fe(diff)+' কেজি':'⏳ আরও '+fe(-diff)+' কেজি ওজন লাগবে')+'</div>'
+   :'<div class="hint">উপরে বিক্রির দর লিখুন</div>')+'</div>';
  }else h='';
  return h;
 }
 window.openLc=function(k){
  window._lcK=k;let m=$a("lcModal");if(!m)return;
- $a("lcTitle").textContent=({1:"🎯 খরচ তুলতে মোট কেজি",2:"⚖️ জীবিত মুরগির মোট ওজন",3:"🐔 প্রতি মুরগি কত কেজি হলে আসল",4:"🏷️ লাভ হতে সর্বনিম্ন দর",5:"📊 এই দরে বেচলে লাভ/ক্ষতি"})[k];
+ $a("lcTitle").textContent=({1:"⚖️ ওজন: দরকার বনাম এখন — কেনা ফিডে",6:"⚖️ ওজন: দরকার বনাম এখন — খাওয়ানো ফিডে",4:"🏷️ ন্যূনতম গড় দর (সব মুরগি)",5:"📊 এই দরে বিক্রি করলে লাভ/ক্ষতি",7:"🐔 প্রতি মুরগি কত কেজি লাগবে — খাওয়ানো ফিডে খরচ",8:"🐔 প্রতি মুরগি কত কেজি লাগবে — সব ফিড + সব খরচ"})[k];
  $a("lcBody").innerHTML=lcBody();m.classList.add("show");
 };
 window.closeLc=function(){let m=$a("lcModal");if(m)m.classList.remove("show");try{render()}catch(e){console.error(e)}};
@@ -2016,10 +2117,11 @@ window.lcSet=function(){
  let p=$a("lcPrice"),w=$a("lcAw");
  if(p)state.projRate=+p.value>0?+p.value:0;
  if(w)state.liveAvgWt=+w.value>0?+w.value:0;
+ {let f=$a("lcFp");if(f){state.feedKgPrice=+f.value>0?+f.value:0;state.projFeedRate=state.feedKgPrice}}
  save();let r=$a("lcRes"),keep=document.activeElement&&document.activeElement.id;
  if(window._lcK===2){let c=lcCalc(),aw=c.aw>0?c.aw:c.w0,e=$a("lcR2");if(e)e.textContent=fb(c.alive*aw,0)+" কেজি"}
  else if(r){let t=document.createElement("div");t.innerHTML=lcBody();let n=t.querySelector("#lcRes");if(n)r.innerHTML=n.innerHTML}
- renderLcTiles();
+ renderLcTiles();try{renderAnalysis()}catch(e){console.error(e)}
 };
 
 // ── অতিরিক্ত গোল গ্রাফ ──
@@ -2058,7 +2160,7 @@ function renderDashExtra(){
  let tw=+state.goalWt>0?+state.goalWt:2000,cw=state.startDate?anW0().w*1000:0,fi=feedInfo(),stP=fi.bought>0?Math.max(0,fi.stock)/fi.bought:0;
  h+='<div class="rg-grid" style="margin-top:12px">'+
   '<div class="rg-card"><div class="rg-t">⚖️ গড় ওজন</div>'+ringSvg(cw/tw,"#a78bfa",fb(cw,0),"গ্রাম")+'<div class="rg-n">লক্ষ্য '+fb(tw,0)+' গ্রাম</div></div>'+
-  '<div class="rg-card"><div class="rg-t">🌾 ফিড মজুত</div>'+ringSvg(stP,stP<.15?"#ff7070":"#3ddc84",fb(Math.max(0,fi.stock),0),"কেজি")+'<div class="rg-n">'+(fi.left!==null&&fi.left!==undefined?"আরও প্রায় "+bn(Math.floor(fi.left))+" দিন চলবে":"খাবারের হিসাব দিন")+'</div></div></div>';
+  '<div class="rg-card"><div class="rg-t">🌾 ফিডে এখন আছে</div>'+ringSvg(stP,stP<.15?"#ff7070":"#3ddc84",fb(Math.max(0,fi.stock),0),"কেজি")+'<div class="rg-n">'+(fi.left!==null&&fi.left!==undefined?"আরও প্রায় "+bn(Math.floor(fi.left))+" দিন চলবে":"খাবারের হিসাব দিন")+'</div></div></div>';
  // ৫. ক্রেতা ডোনাট
  let by={};(state.sales||[]).forEach(r=>{let k=(r.customer||"").trim()||"নাম নেই";by[k]=(by[k]||0)+(+r.weight||0)*(+r.rate||0)});
  Object.keys(state.otherSales||{}).forEach(t=>(state.otherSales[t]||[]).forEach(r=>{let k=(r.buyer||"").trim()||"নাম নেই";by[k]=(by[k]||0)+(+r.qty||0)*(+r.rate||0)}));
@@ -2085,6 +2187,7 @@ function renderAnalysis(){
  let fk=$a("anFeedKg");if(fk&&document.activeElement!==fk)fk.value=+state.feedKgPrice||"";
  let d=$a("anWDate");if(d&&!d.value)d.value=todayISO();
  renderStock();renderWeights();renderProj();
+ try{if(typeof window.renderAnExtra==="function")window.renderAnExtra()}catch(e){console.error(e)}
 }
 
 // ── ৪. ড্যাশবোর্ডের ১৫ দিনের গ্রাফ ──
@@ -2374,7 +2477,7 @@ window.renderFarmDoc=function(){
   '<div class="fdoc-n">বয়স '+bn(r.age)+' দিন • রোস জাত, সিপি ফিডের স্ট্যান্ডার্ড ধরে হিসাব। এটা আগাম ইশারা, নিশ্চিত রোগ নির্ণয় নয়। ২৪ ঘণ্টায় না কমলে ডাক্তার দেখান।</div></div>';
 };
 {const _r=window.render;window.render=function(){let r=_r.apply(this,arguments);try{renderFarmDoc()}catch(e){console.error(e)}return r}}
-window.APP_VERSION="v34";
+window.APP_VERSION="v51";
 (function(){const d=document.getElementById("dashboard");if(d&&!document.getElementById("appVer")){const e=document.createElement("div");e.id="appVer";e.style.cssText="text-align:center;font-size:11px;color:#6f8794;margin:22px 0 8px";e.innerHTML='নাজমুল পোল্ট্রি ফার্ম • সংস্করণ '+window.APP_VERSION+'<br><button type="button" id="appUpd" style="margin-top:8px;border:1px solid #ffffff30;background:#ffffff10;color:#cfe9dc;border-radius:10px;padding:7px 14px;font:inherit;font-size:12px;cursor:pointer">🔄 নতুন সংস্করণ লোড করুন (ডেটা মুছবে না)</button>';d.appendChild(e);
  document.getElementById("appUpd").onclick=async function(){try{this.textContent="⏳ আপডেট হচ্ছে...";if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(_){}location.reload()}}})();
 /* কোনো কোড-ত্রুটি হলে আর চুপচাপ ব্যর্থ নয় — পর্দায় দেখাবে */
@@ -2392,7 +2495,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.s
 
 // ══════ ✨ গ্রাফিক্স: পেজ ব্যানার ও ড্যাশবোর্ডের দৃশ্য ══════
 (function(){
- const SUB={farm:"বাচ্চা আসা, দাম আর মৃত্যুর হিসাব",feed:"ফিড কেনা ও খরচ",medicine:"মেডিসিনের খরচ",workers:"দৈনিক হাজিরা, প্রাপ্য ও নেওয়া টাকা",other:"বিভিন্ন খরচ, কাঠের গুড়া ও পরিবহন ভাড়া",litter:"কাঠের গুড়ার খরচ",rent:"পরিবহন ভাড়া",sales:"মুরগি বিক্রি ও বাকি",othersales:"লিটার, খুচরা, বস্তা ও ফিড বিক্রি",customers:"ক্রেতাভিত্তিক হিসাব",medschedule:"রোজকার ওষুধের সময়সূচি",dailyfeed:"প্রতিদিন কত খাবার",notes:"দরকারি নোট",vaccine:"টিকার সময়সূচি",analysis:"ওজন, ফিড মজুত ও লাভের হিসাব",batchcmp:"পুরনো ব্যাচের সাথে তুলনা",fcr:"স্বয়ংক্রিয় হিসাব + নিজের মতো করে হিসাব",report:"PDF ও Excel রিপোর্ট",batches:"সব ব্যাচ একনজরে"};
+ const SUB={farm:"বাচ্চা আসা, দাম আর মৃত্যুর হিসাব",feed:"ফিড কেনা ও খরচ",medicine:"মেডিসিনের খরচ",workers:"দৈনিক হাজিরা, প্রাপ্য ও নেওয়া টাকা",other:"বিভিন্ন খরচ, কাঠের গুড়া ও পরিবহন ভাড়া",litter:"কাঠের গুড়ার খরচ",rent:"পরিবহন ভাড়া",sales:"মুরগি বিক্রি ও বাকি",othersales:"লিটার, খুচরা, বস্তা ও ফিড বিক্রি",customers:"ক্রেতাভিত্তিক হিসাব",medschedule:"রোজকার ওষুধের সময়সূচি",dailyfeed:"প্রতিদিন কত খাবার",notes:"দরকারি নোট",vaccine:"টিকার সময়সূচি",analysis:"ওজন, ফিড আর লাভের হিসাব",batchcmp:"পুরনো ব্যাচের সাথে তুলনা",fcr:"স্বয়ংক্রিয় হিসাব + নিজের মতো করে হিসাব",report:"PDF ও Excel রিপোর্ট",batches:"সব ব্যাচ একনজরে"};
  const FALL=["#1aad6e","#0d8050"];
  function grad(id){const g=(typeof navColors!=="undefined"&&navColors[id])||"";const m=g.match(/#[0-9a-fA-F]{3,8}/g);return m&&m.length>=2?m:FALL}
  function banners(){
@@ -2430,7 +2533,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.s
  const f1=(n,d)=>Number(n).toLocaleString("bn-BD",{minimumFractionDigits:d===undefined?0:d,maximumFractionDigits:d===undefined?2:d});
  const card=(i,l,v,c)=>'<div class="sc"><div class="sci">'+i+'</div><div><div class="scl">'+l+'</div><div class="scv"'+(c?' style="color:'+c+'"':'')+'>'+v+'</div></div></div>';
  const el=id=>document.getElementById(id);
- function verdict(fcr,tg){return fcr<=tg?'<div class="fcr-verdict good">✅ FCR টার্গেটের মধ্যে আছে ('+f1(fcr,2)+' ≤ '+f1(tg,2)+')</div>':'<div class="fcr-verdict bad">⚠️ FCR টার্গেটের চেয়ে বেশি ('+f1(fcr,2)+' > '+f1(tg,2)+') — ফিড বেশি লাগছে বা ওজন কম</div>'}
+ function verdict(fcr,tg){return fcr<=tg?'<div class="fcr-verdict good">✅ FCR টার্গেটের মধ্যে আছে ('+f1(fcr,2)+' ≤ '+f1(tg,2)+')</div>':'<div class="fcr-verdict bad">⚠️ FCR টার্গেটের চেয়ে বেশি ('+f1(fcr,2)+' > '+f1(tg,2)+') — ওজন নমুনা দিয়ে মিলিয়ে দেখুন; ফিড অপচয় বা কম ওজন কারণ হতে পারে</div>'}
  window.fcAutoIn=function(){
   state.targetFCR=+el("fcTarget").value||0;state.liveAvgWt=+el("fcLive").value||0;save();fcAuto();
  };
@@ -2441,7 +2544,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.s
   const pn=f.birds?f.need/f.birds:0,pw=f.birds&&f.tw?f.tw/f.birds:0;
   let h='<div class="pgsum">'+card("🍽️","মোট খাওয়ানো ফিড",f1(f.feed)+" কেজি","#fbbf24")+card("📦","মোট ওজন",f1(f.tw)+" কেজি")+card("🎯","টার্গেট FCR",f1(f.tg,2))+card("📊","বাস্তব FCR",f.fcr?f1(f.fcr,2):"—",f.fcr?(f.fcr<=f.tg?"#3ddc84":"#ff7070"):"")+card("⚖️","ফিড অনুযায়ী দরকারি ওজন",f1(f.need)+" কেজি","#70b8ff")+card("🐔","দরকারি গড় ওজন/মুরগি",f.birds?f1(pn,2)+" কেজি":"—","#70b8ff")+card("📏","এখন গড় ওজন/মুরগি",pw?f1(pw,2)+" কেজি":"—")+card("🐣","জীবিত মুরগি (মোট)",bnx(f.birds)+" টি")+'</div>';
   h+='<div style="font-size:11.5px;color:#7a9aaa;margin-top:8px;line-height:1.7">📦 মোট ওজন = বিক্রি/খুচরা/গিফট/বাসায় খাওয়া '+f1(f.harv)+' কেজি + খামারের '+bnx(f.live)+' টি মুরগি (আনুমানিক '+f1(f.liveW)+' কেজি)</div>';
-  if(f.live>0&&!f.la)h+='<div class="warnbox">ℹ️ খামারে '+bnx(f.live)+' টি মুরগি আছে কিন্তু তাদের গড় ওজন দেওয়া নেই, তাই FCR বেশি দেখাচ্ছে। উপরের ঘরে আনুমানিক গড় ওজন দিন।</div>';
+  if(f.live>0&&f.est)h+='<div class="warnbox">ℹ️ খামারে '+bnx(f.live)+' টি মুরগি আছে, তাদের ওজন আপনি দেননি। তাই স্ট্যান্ডার্ড ওজন (প্রতি মুরগি '+bnx(Math.round(f.la*1000))+' গ্রাম) ধরে আনুমানিক FCR দেখানো হচ্ছে। উপরের ঘরে গড় ওজন বা ওজন নমুনা দিলে আরও ঠিক হবে।</div>';
   if(f.fcr)h+=verdict(f.fcr,f.tg);
   out.innerHTML=h;
  }
@@ -2660,8 +2763,8 @@ window.reportOut=async function(kind,mode){
   let g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#06301f");g.addColorStop(1,"#0d7a4a");x.fillStyle=g;x.fillRect(0,0,W,210);
   let lg=await loadLogo();if(lg)x.drawImage(lg,30,18,174,174);
   x.fillStyle="#fff";x.textBaseline="alphabetic";x.font="800 46px "+F;x.fillText("নাজমুল পোল্ট্রি ফার্ম",224,98);
-  x.fillStyle="#ffe08a";x.font="600 26px "+F;x.fillText("বিক্রয় মেমো / রসিদ",224,146);
-  x.fillStyle="#bfe9d3";x.font="500 20px "+F;x.fillText("মেমো নং: "+bn(idx+1)+" • "+(r.date||""),224,184);
+  x.fillStyle="#ffe08a";x.font="600 26px "+F;x.fillText("বিক্রয় মেমো / রসিদ",224,166);
+  x.fillStyle="#bfe9d3";x.font="500 20px "+F;x.fillText("মেমো নং: "+bn(idx+1)+" • "+(r.date||""),224,196);
   // গ্রাহক
   x.fillStyle="#0a4a2f";x.font="700 28px "+F;x.fillText("ক্রেতা: "+(r.customer||"—"),40,272);
   x.strokeStyle="#cfe3d8";x.lineWidth=2;x.beginPath();x.moveTo(40,292);x.lineTo(W-40,292);x.stroke();
@@ -2684,7 +2787,7 @@ window.reportOut=async function(kind,mode){
   x.fillStyle="#445";x.font="600 26px "+F;x.fillText("জমা / পরিশোধ",60,y+10);x.textAlign="right";x.fillStyle="#0d7a4a";x.fillText("৳"+fb(paid,0),W-60,y+10);x.textAlign="left";y+=62;
   x.fillStyle=due>0?"#fdecea":"#e8f7ee";x.fillRect(40,y-38,W-80,64);x.fillStyle=due>0?"#c62828":"#0d7a4a";x.font="800 30px "+F;x.fillText(due>0?"বাকি":"পরিশোধিত",60,y+4);x.textAlign="right";x.fillText(due>0?"৳"+fb(due,0):"✔ বাকি নেই",W-60,y+4);x.textAlign="left";
   // ফুটার
-  {let sg=await loadSign();if(sg){let sw=175,sh=sw*sg.height/sg.width;x.drawImage(sg,W-175-sw/2,H-134-sh,sw,sh)}}
+  {let sg=await loadSign();if(sg){let sw=118,sh=sw*sg.height/sg.width;x.imageSmoothingQuality="high";x.drawImage(sg,W-175-sw/2,H-136-sh,sw,sh)}}
   x.strokeStyle="#999";x.lineWidth=1.5;x.beginPath();x.moveTo(W-300,H-130);x.lineTo(W-50,H-130);x.stroke();
   x.fillStyle="#667";x.font="500 20px "+F;x.textAlign="center";x.fillText("কর্তৃপক্ষের স্বাক্ষর",W-175,H-100);
   x.textAlign="left";x.fillStyle="#0a4a2f";x.font="700 26px "+F;x.fillText("ধন্যবাদ, আবার আসবেন 🙏",50,H-100);
@@ -2731,4 +2834,144 @@ window.reportOut=async function(kind,mode){
    an.onfinish=()=>s.remove();
   }
  });
+})();
+
+// ══════ রোগ ও প্রতিকার ══════
+const DIS_DATA=[{"n": "বার্ড ফ্লু (অ্যাভিয়ান ইনফ্লুয়েঞ্জা)", "e": "🚨", "t": ["হঠাৎ", "শ্বাস", "ফোলা", "চোখ-মাথা", "চামড়া-পালক", "পা/হাঁটা"], "urgent": 1, "s": "হঠাৎ একসাথে অনেক মুরগি মরা, ঝুঁটি ও মুখ ফোলা বা নীলচে, পায়ে লালচে দাগ, শ্বাসকষ্ট, খাবার একদম বন্ধ।", "r": "নিজে চিকিৎসা করার চেষ্টা করবেন না। সাথে সাথে স্থানীয় প্রাণিসম্পদ অফিস বা ডাক্তারকে জানান। অসুস্থ ও মরা মুরগি আলাদা রাখুন, বাইরের মানুষ ও গাড়ি ঢুকতে দেবেন না। মরা মুরগি খালি হাতে ধরবেন না।", "p": "খামারে বাইরের লোক ও পাখি ঢুকতে না দেওয়া, ঢোকার মুখে জুতা ডুবানোর জীবাণুনাশক রাখা, হাঁস-মুরগি বা অন্য পাখির সাথে মেশাবেন না।", "m": "কোনো ওষুধ নেই। চিকিৎসার চেষ্টা না করে প্রাণিসম্পদ অফিসকে জানান।", "c": "ভাইরাস। সাধারণত যেকোনো বয়সে হয়। বন্য পাখি/হাঁস, মরা পাখি, গাড়ি, খাঁচা, জুতা ও পানির মাধ্যমে ছড়ায়। অতি-তীব্র রূপে ২৪–৪৮ ঘণ্টায় প্রায় সব মুরগি মারা যেতে পারে।", "l": [["হঠাৎ ও মৃত্যু", ["কোনো আগের লক্ষণ ছাড়াই হঠাৎ অনেক মুরগি মরা", "২–৩ দিনে মৃত্যুহার ৯০–১০০% পর্যন্ত যেতে পারে", "ভোরে গিয়ে একসাথে অনেক মরা পাওয়া"]], ["মাথা ও মুখ", ["ঝুঁটি ও গলার লতি ফুলে যাওয়া, নীলচে-বেগুনি রং", "মুখ-মাথা-চোখের চারপাশ ফোলা", "চোখ দিয়ে পানি বা আঠালো স্রাব", "ঝুঁটির মাথায় কালচে রক্ত জমা দাগ"]], ["পা ও চামড়া", ["পায়ের শঙ্কে (হকের নিচে) লালচে রক্তের দাগ", "চামড়ার নিচে রক্তক্ষরণ", "পা ফুলে যাওয়া"]], ["শ্বাস ও ডাক", ["কাশি, হাঁচি, ঘড়ঘড় শব্দ, হাঁ করে শ্বাস", "নাক-মুখ দিয়ে সর্দি/পানি"]], ["খাওয়া ও পায়খানা", ["খাবার-পানি হঠাৎ প্রায় বন্ধ", "সবুজ-সাদা পাতলা পায়খানা", "ঝিমিয়ে বসে থাকা, পালক খাড়া"]], ["স্নায়ু", ["কাঁপুনি, ঘাড় বাঁকা, হাঁটতে না পারা বা চক্কর দেওয়া (কিছু ক্ষেত্রে)"]]], "pm": [["চামড়া ও চর্বি", "চামড়ার নিচে ও পায়ের শঙ্কে রক্তক্ষরণ"], ["ট্রাকিয়া (শ্বাসনালী)", "রক্তে ভরা, লালচে প্রদাহ, শ্লেষ্মা"], ["প্রোভেন্ট্রিকুলাস (গ্রন্থিল পাকস্থলী)", "গ্রন্থির মাথায় পিনপয়েন্ট রক্তবিন্দু (খুব গুরুত্বপূর্ণ)"], ["জিজার্ড (পেষণ থলি)", "খোসার নিচে রক্তক্ষরণ, উঠে আসা খোসা"], ["অন্ত্র", "ডিউডেনাম ও সিকাল টনসিলে রক্তক্ষরণ"], ["হৃদপিণ্ড", "হৃদপিণ্ডের চর্বিতে ও পেশিতে রক্তবিন্দু"], ["ফুসফুস", "জমাট, রক্তে ভরা, পানি জমা"], ["ডিমের কুসুম/ডিম্বাশয় (লেয়ারে)", "ফেটে যাওয়া বা রক্তাক্ত কুসুম"], ["মগজ", "কখনো রক্ত জমা ও ফোলা"]], "df": "রানিক্ষেত, ফাউল কলেরা, গরমে হঠাৎ মৃত্যু। পার্থক্য: ঝুঁটি-মুখ ফোলা আর পায়ে লালচে রক্তক্ষরণ একসাথে দেখলে সন্দেহ বেশি। ল্যাবে নমুনা ছাড়া নিশ্চিত হওয়া যায় না।"}, {"n": "রানিক্ষেত (Newcastle)", "e": "🦠", "t": ["পায়খানা", "শ্বাস", "স্নায়ু", "হঠাৎ", "চোখ-মাথা"], "s": "সবুজ-সাদা পাতলা পায়খানা, কাশি ও শ্বাসকষ্ট, ঘাড় বাঁকা বা মাথা ঘুরিয়ে পড়ে যাওয়া, খাবার কমে যাওয়া, হঠাৎ বেশি মৃত্যু।", "r": "ভাইরাস রোগ, সরাসরি ওষুধ নেই। পানিতে ভিটামিন ও ইলেক্ট্রোলাইট দিন, ঘর গরম-ঠান্ডা সামলান। দ্বিতীয় ব্যাকটেরিয়া সংক্রমণ আটকাতে ডাক্তারের পরামর্শে ওষুধ দিন। অসুস্থগুলো আলাদা করুন।", "p": "সময়মতো টিকা দেওয়া (অ্যাপের ভ্যাকসিন শিডিউল দেখুন), জীবনিরাপত্তা মানা, নতুন বাচ্চা আর পুরোনো মুরগি আলাদা রাখা।", "m": "ভাইরাসের ওষুধ নেই। সহায়ক: ইলেক্ট্রোলাইট/ওআরএস, গ্লুকোজ, ভিটামিন-সি, মাল্টিভিটামিন (এ, ডি৩, ই, বি-কমপ্লেক্স), লিভার টনিক। দ্বিতীয় সংক্রমণ ঠেকাতে ডাক্তারের দেওয়া অ্যান্টিবায়োটিক (যেমন ডক্সিসাইক্লিন বা অ্যামোক্সিসিলিন)।", "c": "ভাইরাস (প্যারামিক্সো)। বাতাস, ধূলা, মল, মানুষ-গাড়ির মাধ্যমে খুব দ্রুত ছড়ায়। টিকা না থাকলে বা টিকা ব্যর্থ হলে সব বয়সে হয়; বাচ্চায় মৃত্যু বেশি। ৩–৬ দিনের মধ্যে লক্ষণ আসে।", "l": [["শ্বাস", ["হাঁচি, কাশি, নাকে ঘড়ঘড় শব্দ", "হাঁ করে শ্বাস নেওয়া, গলা লম্বা করে শ্বাস", "নাক-মুখ দিয়ে পিচ্ছিল স্রাব", "শ্বাসের সাথে 'ক্যাক' শব্দ"]], ["পায়খানা", ["সবুজ বা হলদে-সবুজ পানির মতো পায়খানা", "কখনো রক্ত মেশানো"]], ["স্নায়ু", ["ঘাড় বাঁকা বা মোচড় (টর্টিকোলিস)", "মাথা পেছনে বাঁকানো", "চক্কর দিয়ে ঘোরা", "ডানা ঝুলে পড়া", "এক পা বা দুই পা অবশ হওয়া", "কাঁপুনি, উল্টে পড়া"]], ["খাওয়া ও আচরণ", ["খাবার ও পানি কমে যাওয়া", "ঝিমানো, চোখ বন্ধ করে বসে থাকা", "পালক এলোমেলো"]], ["মাথা-মুখ", ["চোখের চারপাশ ও মাথা ফোলা (ফুলে যাওয়া)", "ঝুঁটি ফ্যাকাশে বা নীলচে"]], ["ডিম/বাড়ন", ["বাড়ন থেমে যাওয়া", "লেয়ারে ডিম হঠাৎ কমা, নরম খোসার বা বিবর্ণ ডিম"]]], "pm": [["ট্রাকিয়া", "ভেতরে প্রদাহ ও রক্তক্ষরণ, শ্লেষ্মা"], ["প্রোভেন্ট্রিকুলাস", "গ্রন্থির মাথায় রক্তের বিন্দু বা রক্তক্ষরণ (সাধারণ চিহ্ন)"], ["অন্ত্র", "অন্ত্রের দেয়ালে আলসার, বোতামের মতো উঁচু রক্তাক্ত/কালচে ক্ষত"], ["সিকাল টনসিল", "ফোলা, রক্তক্ষরণ বা আলসার"], ["পেয়ার্স প্যাচ", "ফোলা ও ক্ষতযুক্ত"], ["এয়ারস্যাক", "ঘোলাটে, ঘন হয়ে যাওয়া"], ["ফুসফুস", "জমাট ও লালচে"], ["মগজ", "বাইরে থেকে বোঝা না গেলেও স্নায়ু লক্ষণ থাকে"]], "df": "ইনফেকশাস ব্রঙ্কাইটিস, বার্ড ফ্লু, সিআরডি। পার্থক্য: স্নায়ু লক্ষণ (ঘাড় বাঁকা) + সবুজ পায়খানা + প্রোভেন্ট্রিকুলাসে রক্তবিন্দু একসাথে থাকলে রানিক্ষেত বেশি সন্দেহ।"}, {"n": "গামবোরো (IBD)", "e": "💧", "t": ["পায়খানা", "ফোলা", "স্নায়ু", "চামড়া-পালক"], "s": "সাধারণত ৩–৬ সপ্তাহে। সাদা পানির মতো পায়খানা, পালক ফুলিয়ে ঝিমানো, পায়ুদ্বার ঠোকরানো, কাঁপুনি, হঠাৎ মৃত্যু বাড়া।", "r": "ভাইরাস রোগ। পানিতে গ্লুকোজ-ইলেক্ট্রোলাইট ও ভিটামিন দিন, প্রচুর পরিষ্কার পানি নিশ্চিত করুন, ঘরে চাপ ও ভিড় কমান। ডাক্তারকে দেখান।", "p": "গামবোরো টিকা সময়মতো দেওয়া (অ্যাপের শিডিউলে ১ম ও ২য় ডোজ), ঘর পরিষ্কার ও শুকনো রাখা।", "m": "ভাইরাসের ওষুধ নেই। সহায়ক: ইলেক্ট্রোলাইট, গ্লুকোজ, ভিটামিন-সি, ভিটামিন-কে ও বি-কমপ্লেক্স, লিভার-কিডনি টনিক। অ্যান্টিবায়োটিক গামবোরোতে কাজ করে না, ডাক্তার চাইলে শুধু দ্বিতীয় সংক্রমণের জন্য দেবেন।", "c": "ভাইরাস (IBD)। ৩–৬ সপ্তাহ বয়সে বেশি হয়। বার্সা অফ ফ্যাব্রিসিয়াস নষ্ট করে রোগ প্রতিরোধ ক্ষমতা কমিয়ে দেয়। লিটার, খাবার, মানুষ, জিনিসপত্রের মাধ্যমে ছড়ায়। হঠাৎ শুরু, ৩–৪ দিনে চূড়ান্ত।", "l": [["পায়খানা", ["সাদা চুনের মতো পানির মতো পাতলা পায়খানা", "পায়ুপথ ও পালক ময়লায় ভেজা", "পায়ু ঠোকরানো"]], ["আচরণ", ["হঠাৎ ঝিমিয়ে পড়া, কুঁজো হয়ে বসে থাকা", "পালক খাড়া, শরীর কাঁপা", "নিজের পায়ুতে ঠোকর মারা", "খাবার একদম বন্ধ", "বেশি পানি খাওয়া শুরু, পরে পানিও বন্ধ"]], ["শরীর", ["ডিহাইড্রেশন, চোখ বসে যাওয়া", "পা ঠান্ডা", "হাঁটতে কষ্ট"]], ["মৃত্যু ধরন", ["হঠাৎ মৃত্যু বাড়ে, ২–৩ দিনে চূড়ান্ত, তারপর কমে", "বেঁচে যাওয়ার পরেও বাড়ন কম ও অন্য রোগ বেশি হয়"]]], "pm": [["বার্সা অফ ফ্যাব্রিসিয়াস", "শুরুতে ফোলা, হলদে জেলির মতো আবরণ, পরে রক্তক্ষরণ; শেষে সঙ্কুচিত ও ধূসর (সবচেয়ে নির্ভরযোগ্য চিহ্ন)"], ["পেশি", "বুক ও উরুর পেশিতে রক্তক্ষরণ"], ["প্রোভেন্ট্রিকুলাস-জিজার্ড সংযোগ", "রক্তক্ষরণ"], ["কিডনি", "ফ্যাকাশে, ইউরেট জমে ফোলা"], ["অন্ত্র", "শ্লেষ্মা ও পানি"], ["স্প্লিন", "ফোলা, ছোট সাদা দাগ কখনো"]], "df": "কক্সিডিওসিস, ই-কোলাই, রানিক্ষেত। পার্থক্য: ৩ সপ্তাহের পর হঠাৎ সাদা পাতলা পায়খানা আর বার্সা ফোলা/রক্তাক্ত হলে গামবোরো।"}, {"n": "কক্সিডিওসিস", "e": "🩸", "t": ["পায়খানা"], "s": "রক্ত বা রক্তমাখা পায়খানা, ঝিমানো, পালক এলোমেলো, খাবার কমে যাওয়া, গা গুটিয়ে বসে থাকা। ভেজা লিটারে বেশি হয়।", "r": "ডাক্তারের পরামর্শে কক্সিডিয়া-নাশক ওষুধ দিন, সাথে ভিটামিন ও পর্যাপ্ত পানি। লিটার শুকনো রাখুন, ভেজা অংশ তুলে ফেলুন।", "p": "লিটার শুকনো রাখা, পানির নিপল বা পাত্র লিক না করা, ঘরে ভিড় না করা, ফিডে ডাক্তারের পরামর্শে প্রতিরোধক ব্যবস্থা।", "m": "অ্যামপ্রোলিয়াম, টলট্রাজুরিল, সালফাকুইনক্সালিন বা সালফাডিমিথক্সিন (সালফা গ্রুপ)। সাথে ভিটামিন-কে ও ভিটামিন-এ। প্রতিরোধে ডিক্লাজুরিল বা কক্সিডিওস্ট্যাট ফিডে।", "c": "প্রোটোজোয়া (আইমেরিয়া)। আর্দ্র ও ভেজা লিটার, বেশি ঘনত্বে বেশি হয়। ২–৬ সপ্তাহে বেশি। জীবাণুযুক্ত মল থেকে ডিম-গুটি (ওওসিস্ট) খেয়ে ছড়ায়। ৪–৭ দিনে লক্ষণ।", "l": [["পায়খানা", ["রক্ত মেশানো পায়খানা (লাল/চকলেটি) — সিকাল ধরন", "বাদামি-কমলা শ্লেষ্মা মেশানো পায়খানা — ক্ষুদ্রান্ত্র ধরন", "পায়ু ও পালক রক্তে/ময়লায় মাখামাখি", "পেট খারাপ ও অপরিপাক খাবার বের হওয়া"]], ["আচরণ", ["ঝিমিয়ে কুঁজো হয়ে বসে থাকা", "পালক এলোমেলো, ডানা ঝুলানো", "খাবার কমে যাওয়া, পানি বেশি", "একসাথে জড়ো হয়ে থাকা"]], ["শরীর", ["ঝুঁটি ও চামড়া ফ্যাকাশে (রক্তশূন্যতা)", "দুর্বল ও রোগা হওয়া", "বাড়ন থেমে যাওয়া", "ওজন একসাথে সমান থাকে না (অসম বাড়ন)"]], ["মৃত্যু", ["কয়েক দিনে হঠাৎ মৃত্যু", "বেঁচে যাওয়া মুরগিতে FCR খারাপ"]]], "pm": [["সিকা (অন্ধান্ত্র)", "ফোলা, রক্ত ও জমাট রক্তে ভরা, পনিরের মতো ঝিল্লি"], ["ক্ষুদ্রান্ত্র", "ফোলা, দেয়াল পুরু, ছোট সাদা-ধূসর দাগ, রক্ত ও শ্লেষ্মা"], ["অন্ত্রের বাইরের দেয়াল", "সাদা ছোপ বা সিঁড়ির মতো দাগ"], ["অন্ত্রের ভেতরের বিষয়বস্তু", "বাদামি-কমলা বা রক্তাক্ত পানি, গ্যাস"], ["লিভার", "ফ্যাকাশে কখনো"], ["অন্যান্য", "রক্তশূন্যতা, শরীর ফ্যাকাশে"]], "df": "নেক্রোটিক এন্টেরাইটিস, গামবোরো, ই-কোলাই। পার্থক্য: রক্ত মেশানো পায়খানা + সিকা রক্তে ভরা হলে কক্সিডিওসিস প্রায় নিশ্চিত।"}, {"n": "ই-কোলাই / কোলিব্যাসিলোসিস", "e": "🫁", "t": ["শ্বাস", "ফোলা", "পায়খানা", "নাভি/বাচ্চা"], "s": "শ্বাসকষ্ট, পেট ফোলা, ঝিমানো, হলদেটে বা সবজেটে পায়খানা। ছোট বাচ্চায় নাভি ফোলা বা পচা, বাচ্চা দুর্বল।", "r": "ব্যাকটেরিয়া রোগ। ডাক্তারের পরামর্শে উপযুক্ত অ্যান্টিবায়োটিক দিন এবং কোর্স শেষ করুন। ওষুধের উইথড্রয়াল সময় মেনে তবেই মুরগি বেচুন।", "p": "ঘর, পানি ও লিটার পরিষ্কার রাখা, ধুলা ও অ্যামোনিয়া কমানো, বাতাস চলাচল ভালো রাখা, পানির ট্যাংক নিয়মিত ধোয়া।", "m": "ডাক্তার সংবেদনশীলতা বুঝে ঠিক করবেন। সাধারণত ব্যবহৃত: অ্যামোক্সিসিলিন, ডক্সিসাইক্লিন, ফ্লরফেনিকল, এনরোফ্লক্সাসিন। সাথে প্রোবায়োটিক ও ইলেক্ট্রোলাইট।", "c": "ব্যাকটেরিয়া (E. coli)। নোংরা পানি-লিটার-ধূলা, অতিরিক্ত অ্যামোনিয়া, ভাইরাস বা সিআরডির পর দ্বিতীয় সংক্রমণ হিসেবে বেশি আসে। ২–৬ সপ্তাহে বেশি; ডিমের খোসায় ফাটা থাকলে হ্যাচারি থেকেও আসে।", "l": [["শ্বাস", ["শ্বাসকষ্ট, ঘড়ঘড়, হাঁ করে শ্বাস", "শ্বাসে 'শিস' শব্দ"]], ["পেট ও পায়খানা", ["সবুজ-হলদে বা সাদা পাতলা পায়খানা", "পেট ফোলা, ঝুলে থাকা"]], ["আচরণ", ["ঝিমানো, ঝিমিয়ে চোখ বন্ধ", "পালক এলোমেলো", "খাবার কমে যাওয়া"]], ["শরীর", ["বাড়ন কম, রোগা", "পা বা সন্ধি ফোলা (কখনো)", "মাথা ফুলে যাওয়া (সোয়েলেড হেড, কখনো)"]], ["মৃত্যু", ["বিচ্ছিন্ন মৃত্যু, কয়েকদিনে বাড়ে", "সুস্থ হয়েও FCR খারাপ"]]], "pm": [["পেরিহেপাটাইটিস", "লিভারের উপর সাদা-হলুদ পনিরের মতো আবরণ"], ["পেরিকার্ডাইটিস", "হৃদপিণ্ডের ঝিল্লিতে সাদা-হলুদ ঘন আবরণ ও পানি"], ["এয়ারস্যাকুলাইটিস", "এয়ারস্যাকে ঘোলাটে পনিরের মতো আবরণ"], ["পেরিটোনাইটিস", "পেটের ভেতরে পুঁজ, দুর্গন্ধ"], ["লিভার", "ফোলা, গাঢ় বা সবুজ-কালচে ছোপ"], ["কখনো", "সন্ধি ও মাথায় পুঁজ"]], "df": "সিআরডি (সাথে ই-কোলাই থাকে), গামবোরো, ফাউল কলেরা। পার্থক্য: লিভার ও হৃদপিণ্ডের উপর সাদা-হলুদ 'ঢাকনা' ই-কোলাইয়ের বিশেষ চিহ্ন।"}, {"n": "সিআরডি (শ্বাসনালীর দীর্ঘস্থায়ী রোগ)", "e": "🤧", "t": ["শ্বাস"], "s": "নাক-চোখ দিয়ে পানি পড়া, হাঁচি-কাশি, শ্বাসের ঘড়ঘড় শব্দ, চোখ ফোলা, বৃদ্ধি কমে যাওয়া।", "r": "ডাক্তারের পরামর্শে মাইকোপ্লাজমা ও ব্যাকটেরিয়ার ওষুধ দিন। ঘরের বাতাস চলাচল ও তাপমাত্রা ঠিক রাখুন, অ্যামোনিয়া কমান।", "p": "ঠান্ডা ও আর্দ্রতা সামলানো, ঘরে ধুলা ও অ্যামোনিয়া কম রাখা, সুস্থ বাচ্চা সংগ্রহ।", "m": "টাইলোসিন, ডক্সিসাইক্লিন, টিয়ামুলিন, এরিথ্রোমাইসিন বা এনরোফ্লক্সাসিন (ডাক্তারের পরামর্শে)। সাথে ভিটামিন-এ ও সি।", "c": "মাইকোপ্লাজমা (MG) + তার সাথে ই-কোলাই ও অ্যামোনিয়া। ধীরে ধীরে বাড়ে। ঠান্ডা, ধূলা, অতিরিক্ত ভিড়, ভেজা ঘরে বেশি। ডিমের মাধ্যমেও ছড়ায়।", "l": [["শ্বাস", ["নাক দিয়ে সর্দি, নাক বন্ধ", "হাঁচি, ঘড়ঘড় শব্দ (বিশেষ করে রাতে ও ভোরে)", "কাশি", "শ্বাস নেওয়ার সময় 'টক টক' বা ঘরঘর শব্দ"]], ["চোখ-মুখ", ["চোখে পানি, ফেনা, চোখ ফুলে যাওয়া", "সাইনাস ফোলা (চোখের নিচে)", "চোখ বন্ধ থাকা"]], ["আচরণ", ["খাবার কিছু কমে, বাড়ন কম", "মাঝেমাঝে মাথা ঝাঁকানো"]], ["শরীর", ["রোগা, FCR খারাপ", "কখনো পা ফোলা"]]], "pm": [["ট্রাকিয়া", "ফেনা বা পনিরের মতো আবরণ"], ["এয়ারস্যাক", "ঘোলাটে, ফেনাযুক্ত, পরে পনিরের মতো ঘন"], ["নাকের সাইনাস", "শ্লেষ্মা-পুঁজ"], ["ফুসফুস", "জমাট ও কিছু ক্ষত"], ["অন্যান্য", "ই-কোলাই যুক্ত হলে লিভার-হৃদপিণ্ডে আবরণ"]], "df": "রানিক্ষেত (হালকা), আইবি, করাইজা। পার্থক্য: ধীরে ধীরে বাড়ে, মৃত্যু কম কিন্তু বাড়ন ও FCR নষ্ট, এয়ারস্যাকে ফেনা।"}, {"n": "সাদা পাতলা পায়খানা (সালমোনেলা / পুলোরাম) — ছোট বাচ্চা", "e": "🐣", "t": ["পায়খানা", "হঠাৎ", "নাভি/বাচ্চা"], "s": "প্রথম ১–২ সপ্তাহে। সাদা চুনের মতো পায়খানা, পায়ুদ্বারে লেগে থাকা, ঝিমানো, বাচ্চা জড়ো হয়ে থাকা, মৃত্যু বাড়া।", "r": "ডাক্তারের পরামর্শে উপযুক্ত ওষুধ দিন। উষ্ণ ও পরিষ্কার পরিবেশ দিন, পানিতে গ্লুকোজ-ভিটামিন দিন।", "p": "ভালো মানের সুস্থ বাচ্চা কেনা, ঘর আগে থেকে জীবাণুমুক্ত ও গরম রাখা, ব্রুডিংয়ে সঠিক তাপ।", "m": "অ্যামোক্সিসিলিন, ফ্লরফেনিকল বা এনরোফ্লক্সাসিন (ডাক্তারের পরামর্শে)। সাথে গ্লুকোজ, ভিটামিন ও প্রোবায়োটিক।", "c": "ব্যাকটেরিয়া (সালমোনেলা পুলোরাম/গ্যালিনারাম)। ডিমের ভেতর থেকে বা হ্যাচারি থেকে আসে। ১–১৪ দিন বয়সী বাচ্চায় বেশি মৃত্যু।", "l": [["পায়খানা", ["সাদা চুনের মতো পাতলা পায়খানা", "পায়ুর চারপাশে সাদা চুন লেগে শুকিয়ে যাওয়া (পেস্টি ভেন্ট)"]], ["আচরণ", ["একসাথে জড়ো হয়ে গরমের উৎসের কাছে বসে থাকা", "ঝিমানো, চোখ বন্ধ", "পালক এলোমেলো", "খাবার না খাওয়া"]], ["শরীর", ["পেট ফোলা", "ডানা ঝুলে যাওয়া", "কিছু বাচ্চায় শ্বাসকষ্ট", "কিছুতে সন্ধি ফোলা/খুঁড়িয়ে হাঁটা"]], ["মৃত্যু", ["১ম–২য় সপ্তাহে ৫–৩০% বা বেশি মৃত্যু", "সুস্থরা দুর্বল ও কম বাড়ন"]]], "pm": [["কুসুম থলি", "না শোষা, সবুজ-হলুদ/ছানাকাটা"], ["লিভার", "ফোলা, ফ্যাকাশে বা সাদা ছোট দাগ"], ["ফুসফুস", "সাদা-ধূসর গুটি (নোডিউল)"], ["হৃদপিণ্ড", "সাদা গুটি"], ["অন্ত্র", "প্রদাহ, সিকায় পনিরের মতো জমাট"], ["জিজার্ড", "সাদা গুটি"]], "df": "কুসুম থলির সংক্রমণ, ই-কোলাই, অ্যাসপারজিলোসিস। পার্থক্য: ১ম সপ্তাহে সাদা চুনের মতো পায়খানা আর লিভার-হৃদপিণ্ডে গুটি হলে সালমোনেলা।"}, {"n": "গরমে হাঁসফাঁস (হিট স্ট্রেস)", "e": "🌡️", "t": ["শ্বাস", "হঠাৎ"], "s": "হা করে হাঁপানো, ডানা ঝুলিয়ে মাটিতে বসা, খুব বেশি পানি খাওয়া, খাবার কম খাওয়া, দুপুরে হঠাৎ মৃত্যু।", "r": "এখনই ঘরে বাতাস বাড়ান, ফ্যান বা জানালা খুলুন, ঠান্ডা পরিষ্কার পানি দিন, পানিতে ইলেক্ট্রোলাইট ও ভিটামিন-সি দিন। দুপুরে ঘরে ঢোকা ও ধরাধরি কমান, ভোরে বা রাতে ফিড দিন।", "p": "ঘরে ভিড় কম রাখা, ছাদে পানি বা ছায়া, বাতাস চলাচল, পর্যাপ্ত ঠান্ডা পানির ব্যবস্থা।", "m": "ইলেক্ট্রোলাইট, ভিটামিন-সি, বেটেইন বা ওআরএস পানিতে। ওষুধের চেয়ে ঘর ঠান্ডা করা ও পানি বেশি জরুরি।", "c": "পরিবেশ। তাপমাত্রা ৩২°সে এর ওপর, আর্দ্রতা বেশি, ভিড়, বাতাস বন্ধ ঘর। ৩ সপ্তাহের পর বড় বাড়ন্ত মুরগি বেশি আক্রান্ত।", "l": [["শ্বাস", ["মুখ হাঁ করে হাঁপানো (পেন্টিং)", "শ্বাস দ্রুত ও গভীর", "গলা ফুলে ওঠানামা"]], ["শরীর", ["ডানা শরীর থেকে আলগা করে রাখা", "মাটিতে শুয়ে থাকা, ছড়িয়ে পড়া", "ঝুঁটি লাল থেকে বেগুনি/ফ্যাকাশে", "পা ফ্যাকাশে"]], ["পানি-খাবার", ["খাবার কমে যাওয়া", "পানি অনেক বেশি খাওয়া", "পাতলা পায়খানা (বেশি পানির কারণে)"]], ["মৃত্যু", ["দুপুরে বা বিকেলে হঠাৎ মৃত্যু", "মোটা, বড় মুরগি আগে মরে", "ডিমের লেয়ারে ডিম কমে ও পাতলা খোসা"]]], "pm": [["সাধারণ", "ঝুঁটি নীল, শরীর ফ্যাকাশে, বুকের পেশি লালচে"], ["ফুসফুস", "রক্তে ভরা, লালচে"], ["হৃদপিণ্ড", "ফ্যাকাশে বা ডান দিক ফোলা"], ["পেশি", "রক্তশূন্য, শুষ্ক"], ["পাকস্থলী", "খাবার কম বা শুকনো"]], "df": "বার্ড ফ্লু, রানিক্ষেত। পার্থক্য: গরম দিনে ঘরের ভেতর বাতাস বন্ধ থাকলে ও ঠান্ডা করার পর মুরগি স্বাভাবিক হলে হিট স্ট্রেস।"}, {"n": "ঠান্ডা লাগা / ব্রুডিংয়ে ভুল", "e": "🥶", "t": ["হঠাৎ", "নাভি/বাচ্চা", "পা/হাঁটা"], "s": "বাচ্চা এক জায়গায় জড়ো হয়ে গাদাগাদি করা, কাঁপা, ডাকাডাকি, খাবার কম, নাভি না শুকানো।", "r": "ব্রুডারে তাপ ঠিক করুন, ঘরের কোণা গোল করে ঘিরে দিন, ঠান্ডা বাতাস আটকান, গরম পানি ও ভিটামিন দিন।", "p": "বাচ্চা আসার আগেই ঘর গরম করা, বাচ্চার ছড়িয়ে থাকা দেখে তাপ বোঝা (জড়ো = ঠান্ডা, দূরে সরে = গরম)।", "m": "গ্লুকোজ, মাল্টিভিটামিন ও ইলেক্ট্রোলাইট। আগে ঘরের তাপ ঠিক করুন। সংক্রমণ হলে ডাক্তারের দেওয়া অ্যান্টিবায়োটিক।", "c": "পরিবেশ ও ব্যবস্থাপনা। ব্রুডিং তাপমাত্রা কম, বাতাসের ঝাপটা, রাতে তাপ কমে যাওয়া। ১–১০ দিনের বাচ্চা বেশি আক্রান্ত।", "l": [["আচরণ", ["বাচ্চা একসাথে জড়ো হয়ে স্তূপ করে বসে থাকা (পাইলিং)", "কিচিরমিচির আওয়াজ বেশি, শ্বাস দ্রুত", "ব্রুডারের নিচে ঘেঁষে থাকা", "খাবার-পানি খেতে না যাওয়া"]], ["শরীর", ["পা ও গা ঠান্ডা", "কাঁপা, পালক খাড়া", "বাড়ন কম ও অসম", "পায়ে ফোলা (সুপ্ত)"]], ["মৃত্যু", ["চাপা পড়ে মৃত্যু (স্মাদারিং)", "কয়েক দিনে মৃত্যুহার বেড়ে যায়", "সাদা পায়খানা/ওমফালাইটিস দ্বিতীয় সংক্রমণ হিসেবে যোগ হয়"]]], "pm": [["সাধারণ", "কুসুম থলি না শোষা, পেট ফোলা"], ["ফুসফুস", "রক্ত জমা, ফুলে ওঠা"], ["অন্ত্র", "পানি জমা বা খালি"], ["পা", "ঠান্ডা, নীলচে"]], "df": "সাদা পাতলা পায়খানা, ওমফালাইটিস। পার্থক্য: ব্রুডারের তাপ ঠিক করলে মুরগি ছড়িয়ে স্বাভাবিক হয়।"}, {"n": "পেটে পানি জমা (অ্যাসাইটিস)", "e": "🫧", "t": ["ফোলা", "শ্বাস", "হঠাৎ"], "s": "পেট ফুলে নরম, হাঁটতে কষ্ট, ঝুঁটি নীলচে, শ্বাসকষ্ট। দ্রুত বাড়া ব্রয়লারে বেশি হয়।", "r": "নির্দিষ্ট ওষুধ নেই। ঘরে অক্সিজেন বাড়াতে বাতাস চলাচল ঠিক করুন, ঠান্ডা সামলান, ফিড সীমিত করে বৃদ্ধির গতি কমানো যায়। ডাক্তারকে দেখান।", "p": "বাতাস চলাচল ভালো রাখা, ঠান্ডা ও ধুলা কমানো, ফিডে লবণ ও পুষ্টি ঠিক রাখা।", "m": "নির্দিষ্ট ওষুধ নেই। ভিটামিন-ই ও সি সহায়ক। কোনো মূত্রবর্ধক বা অন্য ওষুধ ডাক্তারের পরামর্শ ছাড়া নয়।", "c": "বিপাকীয় রোগ। দ্রুত বাড়ন, উচ্চ প্রোটিন ফিড, কম অক্সিজেন, ঠান্ডা, ধূলা, উঁচু এলাকা, ফুসফুস-হৃদযন্ত্রের উপর চাপ। ৩ সপ্তাহের পর বেশি।", "l": [["পেট", ["পেট ফুলে ঝুলে যাওয়া, নরম পানির বেলুনের মতো", "চাপ দিলে 'ছলাৎ' শব্দ", "হাঁটতে কষ্ট, পেট মাটিতে ঠেকে যায়"]], ["শ্বাস", ["হাঁপানো, হাঁ করে শ্বাস", "দৌড়ালে বা ধরলে বেশি কষ্ট"]], ["রং ও আচরণ", ["ঝুঁটি নীলচে/বেগুনি", "পা ও মুখ নীলচে", "অলস, বসে থাকা", "ভিড়ের মধ্যে শ্বাস কষ্টে মৃত্যু"]], ["মৃত্যু", ["দ্রুত বাড়া মুরগি হঠাৎ মরে", "ঠান্ডা বা ভিড়ে বেশি মরে"]]], "pm": [["পেট", "হলুদ-স্বচ্ছ পানি জমা (লিটারে)"], ["হৃদপিণ্ড", "ডান দিক ফোলা, পেরিকার্ডিয়ামে পানি"], ["লিভার", "ফোলা, কখনো সঙ্কুচিত, ফাইব্রিন"], ["ফুসফুস", "ভিড় ও পানি জমা"], ["কিডনি", "ফোলা"]], "df": "ই-কোলাই, হার্ট ফেইলিউর। পার্থক্য: পেটে হলুদ স্বচ্ছ পানি জমা এবং হৃদপিণ্ড ফোলা।"}, {"n": "পা বাঁকা / হাঁটতে না পারা", "e": "🦵", "t": ["স্নায়ু", "পা/হাঁটা"], "s": "পা বেঁকে যাওয়া, খুঁড়িয়ে হাঁটা, বসে থাকা, নড়তে না চাওয়া। দ্রুত বাড়ায় বা ফিডে ঘাটতি থেকে হতে পারে।", "r": "ফিডের মান ও ক্যালসিয়াম-ফসফরাস-ভিটামিন ডি ঠিক আছে কিনা দেখুন। ডাক্তারের পরামর্শে ভিটামিন-মিনারেল দিন। দুর্বলগুলো আলাদা করে পানি-খাবার সামনে দিন।", "p": "ভালো মানের ফিড, লিটার শুকনো রাখা, পর্যাপ্ত আলো ও হাঁটার জায়গা।", "m": "ক্যালসিয়াম, ফসফরাস, ভিটামিন-ডি৩ ও ভিটামিন-ই (সেলেনিয়ামসহ), বি-কমপ্লেক্স (বিশেষ করে কোলিন, বায়োটিন)।", "c": "পুষ্টি ও ব্যবস্থাপনা। দ্রুত বাড়ন, ক্যালসিয়াম-ফসফরাস-ভিটামিন D এর অভাব বা অনুপাত ভুল, পিছলা মেঝে, ভারী ওজন। বা কখনো সংক্রমণ (স্ট্যাফিলোকক্কাস)।", "l": [["হাঁটা", ["পা বাইরের দিকে বাঁকা (ভ্যালগাস/ভারাস)", "হাঁটতে খুঁড়িয়ে চলা বা একদম না হাঁটা", "বসে থাকা, হাঁটুতে ভর দিয়ে (হক) চলা", "হাঁটুর জয়েন্ট ফোলা"]], ["পা-হাড়", ["হাড় নরম বা বাঁকা", "পায়ে হাড় সহজে ভেঙে যাওয়া", "পা ফুলে ও গরম হওয়া (সংক্রমণ হলে)"]], ["আচরণ", ["খাবার-পানি পর্যন্ত যেতে না পারা", "দুর্বল হয়ে মরে যাওয়া বা বাকিদের কাছে পায়ে মাড়ানো"]]], "pm": [["হাড়", "নরম, রাবারের মতো বাঁকা, হাড়ের মাথা ফোলা"], ["সন্ধি", "ফোলা, পুঁজ বা তরল (সংক্রমণে)"], ["টিবিয়া (পায়ের হাড়)", "ডিসকন্ড্রোপ্লাসিয়া — হাড়ের মাথায় সাদা অস্বাভাবিক তরুণাস্থি"], ["অন্যান্য", "কিডনি ইউরেট, দুর্বল শরীর"]], "df": "ভিটামিন বি২ অভাব, কেঁচো/অন্য রোগ। পার্থক্য: দ্রুত বাড়া ভারী মুরগিতে বাঁকা পা হলে পুষ্টি/ব্যবস্থাপনা কারণ।"}, {"n": "ছত্রাকের বিষ (আফলাটক্সিন) — নষ্ট ফিড", "e": "🌾", "t": ["হঠাৎ", "পায়খানা", "চামড়া-পালক"], "s": "খাবার কমে যাওয়া, বৃদ্ধি কমে যাওয়া, রক্তশূন্যতা, হঠাৎ মৃত্যু। ফিড স্যাঁতসেঁতে বা গন্ধযুক্ত থাকলে সন্দেহ করুন।", "r": "নষ্ট বা ছত্রাকপড়া ফিড তখনই বন্ধ করুন, নতুন ভালো ফিড দিন, পানিতে ভিটামিন ও লিভার-সহায়ক দিন। ডাক্তারকে জানান।", "p": "ফিড শুকনো ও বাতাস চলাচলের জায়গায় রাখা, মেঝেতে না রেখে পাটাতনের উপর রাখা, পুরোনো ফিড আগে খাওয়ানো।", "m": "মাইকোটক্সিন বাইন্ডার (বেন্টোনাইট বা তৈরি বাইন্ডার), লিভার টনিক (কোলিন, সরবিটল, সিলিমারিন), ভিটামিন-কে, ই ও বি-কমপ্লেক্স।", "c": "বিষ। ভেজা, ছত্রাক পড়া ফিড বা কাঁচামাল (ভুট্টা, সয়াবিন), গরম ও আর্দ্র আবহাওয়া। কম মাত্রায় ধীরে, বেশি মাত্রায় হঠাৎ বিপদ।", "l": [["খাওয়া ও বাড়ন", ["খাবার কম খাওয়া", "বাড়ন থেমে যাওয়া", "FCR খারাপ", "ডিম কমে (লেয়ার)"]], ["শরীর", ["ঝিমানো, পালক এলোমেলো", "রক্তশূন্যতা, ফ্যাকাশে ঝুঁটি", "চামড়ার নিচে রক্তক্ষরণ, ঠোঁট-পায়ে কালচে দাগ", "পা ও পায়ের রং ফ্যাকাশে"]], ["পায়খানা", ["পাতলা বা সবুজ-হলুদ পায়খানা"]], ["স্নায়ু", ["কাঁপুনি, ডানা ঝুলে পড়া (তীব্র)"]], ["মৃত্যু", ["ধীরে ধীরে মৃত্যু বাড়ে", "ইমিউনিটি কমে টিকা ব্যর্থ ও অন্য রোগ বেশি"]]], "pm": [["লিভার", "ফ্যাকাশে বা হলুদ, ফোলা, চর্বিযুক্ত, কখনো শক্ত ও ছোট"], ["কিডনি", "ফ্যাকাশে, ফোলা"], ["পেশি", "রক্তক্ষরণ, বুক ও উরুতে"], ["বার্সা", "ছোট ও সঙ্কুচিত (ইমিউন কমে)"], ["অন্ত্র", "পানি, প্রদাহ"], ["সাধারণ", "চামড়ার নিচে রক্ত দাগ, ফ্যাকাশে শরীর"]], "df": "গামবোরো, কক্সিডিওসিস। পার্থক্য: ফিড বদলের পর শুরু, লিভার হলুদ/ফ্যাকাশে।"}, {"n": "ইনফেকশাস ব্রঙ্কাইটিস (IB)", "e": "🌬️", "t": ["শ্বাস", "ফোলা"], "s": "হাঁচি, কাশি, ঘড়ঘড়, নাক-চোখে পানি, ছোট বাচ্চায় শ্বাসকষ্ট; কিডনিতেও ক্ষতি হতে পারে।", "c": "করোনাভাইরাস। বাতাস ও সংস্পর্শে খুব দ্রুত ছড়ায়। ১–৪ সপ্তাহের বাচ্চায় বেশি; কিছু ধরনে কিডনি আক্রান্ত হয়ে ইউরেট জমে।", "l": [["শ্বাস", ["হাঁচি, কাশি, ঘড়ঘড়", "নাক-চোখে পানি ও ফেনা", "ঘুমে ছোট শ্বাসকষ্ট, রাতে বেশি"]], ["আচরণ", ["ঝিমানো, জড়ো হয়ে বসে থাকা", "খাবার কম", "পালক এলোমেলো"]], ["কিডনি ধরন", ["পানি বেশি খাওয়া", "পাতলা সাদা পায়খানা (ইউরেট)", "পা শুকনো, মাংসপেশি শুকিয়ে যাওয়া", "হঠাৎ মৃত্যু"]], ["ডিম (লেয়ার)", ["ডিম কমে যাওয়া", "বাঁকা, পাতলা বা ঘোলা খোসা, কুসুম নরম"]]], "pm": [["ট্রাকিয়া", "ফেনা, শ্লেষ্মা, প্রদাহ"], ["এয়ারস্যাক", "ঘোলাটে"], ["কিডনি", "ফোলা, ফ্যাকাশে, ইউরেট জমে (সাদা চুন)"], ["ইউরেটার", "সাদা ইউরেট ভরা"], ["ডিম্বাশয়", "ক্ষতি, কুসুম ছড়ানো (লেয়ারে)"]], "df": "রানিক্ষেত, সিআরডি। পার্থক্য: কিডনিতে ইউরেট আর ডিমের খোসায় সমস্যা আইবির বিশেষ চিহ্ন।", "r": "আলাদা ওষুধ নেই। ভাইরাস রোগে ঘর গরম ও শুকনো রাখুন, ভিটামিন-ইলেক্ট্রোলাইট দিন, ব্যাকটেরিয়ার দ্বিতীয় সংক্রমণ হলে ডাক্তারের পরামর্শে অ্যান্টিবায়োটিক।", "m": "ভিটামিন সি, ইলেক্ট্রোলাইট/গ্লুকোজ; দ্বিতীয় সংক্রমণে (ডাক্তারের পরামর্শে) ডক্সিসাইক্লিন বা এনরোফ্লক্সাসিন জাতীয়; কিডনির জন্য কিডনি টনিক/পটাশিয়াম সাইট্রেট জাতীয়।", "p": "আইবি টিকা সময়মতো দেওয়া, ঘরে ঠান্ডা বাতাস ও ধূলা কম রাখা, ভেন্টিলেশন ঠিক রাখা।"}, {"n": "নেক্রোটিক এন্টেরাইটিস (NE)", "e": "🩸", "t": ["পায়খানা", "হঠাৎ"], "s": "হঠাৎ মৃত্যু, কালচে বা রক্তমাখা পাতলা পায়খানা, ঝিমানো, ফোলা অন্ত্র।", "c": "ব্যাকটেরিয়া (ক্লোস্ট্রিডিয়াম)। কক্সিডিওসিসের পরে, খাবারে প্রোটিন বেশি, ফিড হঠাৎ বদলালে বেশি হয়। ২–৬ সপ্তাহে।", "l": [["হঠাৎ", ["হঠাৎ মৃত্যু, আগের লক্ষণ প্রায় নেই", "একদিনে বেশি মরা", "মরা মুরগি পেট ফুলে থাকে"]], ["পায়খানা", ["কালচে, রক্তমাখা বা বাদামি পাতলা পায়খানা", "ফেনাযুক্ত দুর্গন্ধযুক্ত পায়খানা"]], ["আচরণ", ["ঝিমিয়ে থাকা", "পালক এলোমেলো", "খাবার কমে যাওয়া", "বসে থাকা, ডানা ঝুলানো"]], ["কম আক্রান্ত", ["ক্রনিক ক্ষেত্রে বাড়ন কম ও FCR খারাপ", "দুর্বল ও ফ্যাকাশে"]]], "pm": [["ক্ষুদ্রান্ত্র", "ফোলা, গ্যাসে ভরা, দেয়াল পাতলা, 'টার্কিশ তোয়ালে' মতো পুরু ও ভাঁজযুক্ত পর্দা"], ["অন্ত্রের ভেতর", "কালচে-বাদামি, দুর্গন্ধযুক্ত তরল ও গ্যাস"], ["অন্ত্রের দেয়াল", "ধূসর-হলুদ ঝিল্লি, মৃত কোষ"], ["লিভার", "ফ্যাকাশে বা হলুদ ছোপ"], ["সাধারণ", "দ্রুত পচে যাওয়া শরীর"]], "df": "কক্সিডিওসিস, গামবোরো। পার্থক্য: ক্ষুদ্রান্ত্র গ্যাসে ফোলা, 'তোয়ালে' মতো পর্দা, দুর্গন্ধ।", "r": "ডাক্তারের পরামর্শে অ্যান্টিবায়োটিক। ফিড বদল হলে পুরনো ফিডে ফিরুন বা ধীরে ধীরে বদলান। কক্সিডিওসিস থাকলে একসাথে চিকিৎসা করুন।", "m": "অ্যামোক্সিসিলিন, ব্যাসিট্রাসিন, লিনকোমাইসিন-স্পেকটিনোমাইসিন, টাইলোসিন জাতীয়; সাথে প্রোবায়োটিক ও লিভার টনিক।", "p": "কক্সিডিওসিস নিয়ন্ত্রণে রাখা, ফিড হঠাৎ না বদলানো, লিটার শুকনো রাখা, প্রোবায়োটিক/এসিডিফায়ার ব্যবহার।"}, {"n": "ইনক্লুশন বডি হেপাটাইটিস (IBH)", "e": "🫀", "t": ["হঠাৎ", "ফোলা"], "s": "হঠাৎ মৃত্যু, ফ্যাকাশে ঝুঁটি, ঝিমানো, হৃদপিণ্ডের চারপাশে পানি।", "c": "অ্যাডেনোভাইরাস। ডিম ও লিটারের মাধ্যমে ছড়ায়, প্রায়ই গামবোরো, CIA বা মাইকোটক্সিনের সাথে মিলে বাড়ে। ৩–৭ সপ্তাহে বেশি।", "l": [["হঠাৎ", ["কয়েক দিনে হঠাৎ মৃত্যু বাড়া", "৩–৪ দিনের পর কমে যায়"]], ["আচরণ", ["ঝিমানো, পালক এলোমেলো", "ঝুঁটি ফ্যাকাশে", "খাবার কম"]], ["শরীর", ["রক্তশূন্যতা, পা ফ্যাকাশে", "হৃদযন্ত্র দুর্বল, শ্বাসকষ্ট"]]], "pm": [["লিভার", "ফোলা, ফ্যাকাশে বা হলদে, ছোট রক্তক্ষরণ বিন্দু"], ["পেরিকার্ডিয়াম", "হৃদপিণ্ডের চারপাশে হলুদ স্বচ্ছ পানি (হাইড্রোপেরিকার্ডিয়াম)"], ["কিডনি", "ফোলা"], ["হাড়ের মজ্জা", "হলদে ও ফ্যাকাশে"], ["পেশি", "রক্তক্ষরণ"]], "df": "CIA, গামবোরো, আফলাটক্সিন। পার্থক্য: লিভার ফ্যাকাশে/হলদে ও হৃদপিণ্ডে পানি জমা।", "r": "নির্দিষ্ট ওষুধ নেই। সহায়ক চিকিৎসা: লিভার টনিক, ভিটামিন ই-সেলেনিয়াম, ভিটামিন সি। অন্য রোগ ও বিষ কমান।", "m": "লিভার টনিক (সরবিটল/কোলিন), ভিটামিন ই + সেলেনিয়াম, ভিটামিন সি, ইলেক্ট্রোলাইট।", "p": "স্বাস্থ্যকর বাচ্চা, জীবাণুমুক্ত লিটার, মাইকোটক্সিন কম, গামবোরো ও অন্য টিকা ঠিকমতো।"}, {"n": "চিকেন ইনফেকশাস অ্যানিমিয়া (CIA)", "e": "🩸", "t": ["চামড়া-পালক", "ফোলা"], "s": "ফ্যাকাশে শরীর, ঝিমানো, চামড়ায় পচা ঘা, বাড়ন কম।", "c": "ভাইরাস। ডিমের মাধ্যমে (বাবা-মা মুরগি থেকে) বা সংস্পর্শে ছড়ায়। ১–৩ সপ্তাহের বাচ্চায় বেশি; রোগ প্রতিরোধ ক্ষমতা ভেঙে অন্য রোগ বাড়ায়।", "l": [["রক্তশূন্যতা", ["ঝুঁটি ও পায়ের চামড়া ফ্যাকাশে", "দুর্বল, ঝিমানো", "খাবার কম", "বাড়ন কম"]], ["চামড়া", ["ডানা-পা-শরীরে কালচে, ভেজা, পচা ঘা", "পালক ঝরে যাওয়া"]], ["মৃত্যু", ["১৪–২৮ দিনে মৃত্যু বাড়া", "টিকা ব্যর্থ ও অন্য সংক্রমণ বেড়ে যাওয়া"]]], "pm": [["থাইমাস", "ছোট ও সঙ্কুচিত"], ["বার্সা", "ছোট ও সঙ্কুচিত"], ["হাড়ের মজ্জা", "ফ্যাকাশে বা হলদে (লাল নয়)"], ["পেশি", "ফ্যাকাশে ও রক্তক্ষরণ"], ["চামড়া", "ক্ষত ও পচা"]], "df": "IBH, গামবোরো, আফলাটক্সিন। পার্থক্য: থাইমাস ও বার্সা সঙ্কুচিত এবং হাড়ের মজ্জা ফ্যাকাশে।", "r": "ভাইরাসের কোনো সরাসরি ওষুধ নেই। দ্বিতীয় সংক্রমণে অ্যান্টিবায়োটিক ডাক্তারের পরামর্শে, সাথে ভিটামিন ও আয়রন-টনিক।", "m": "আয়রন-ভিটামিন বি১২ টনিক, ভিটামিন সি, ভিটামিন কে, ডাক্তারের পরামর্শে অ্যামোক্সিসিলিন জাতীয়।", "p": "ভালো ফার্ম থেকে বাচ্চা, বাবা-মা মুরগির টিকা, ঘর জীবাণুমুক্ত।"}, {"n": "অ্যাসপারজিলোসিস (ছত্রাক নিউমোনিয়া)", "e": "🍄", "t": ["শ্বাস", "নাভি/বাচ্চা"], "s": "বাচ্চার শ্বাসকষ্ট, হাঁ করে শ্বাস, ঝিমানো, ফুসফুসে হলদে-সাদা গুটি।", "c": "ছত্রাক (Aspergillus)। ভেজা লিটার, ছত্রাকপড়া খড়-তুষ, নষ্ট ফিড, নোংরা হ্যাচারি ট্রে। ১–২ সপ্তাহের বাচ্চা বেশি। ছত্রাকের ধূলা মানুষের জন্যও ক্ষতিকর, তাই মাস্ক পরুন।", "l": [["শ্বাস", ["হাঁ করে শ্বাস, গলা লম্বা করে হাঁপানো", "ঘড়ঘড়, হাঁচি", "শ্বাস দ্রুত"]], ["আচরণ", ["ঝিমানো, জড়ো হয়ে বসে থাকা", "খাবার না খাওয়া", "পালক এলোমেলো"]], ["শরীর", ["চোখ ঘোলা বা পুঁজ", "স্নায়ু লক্ষণ (কখনো): ঘাড় বাঁকা, চক্কর"]], ["মৃত্যু", ["প্রথম ২ সপ্তাহে হঠাৎ মৃত্যু বাড়া", "একসাথে অনেক মরে"]]], "pm": [["ফুসফুস", "হলদে-সাদা বা ধূসর ছোট গুটি, শক্ত"], ["এয়ারস্যাক", "সবুজ-ধূসর মখমলের মতো ছত্রাকের আবরণ"], ["ট্রাকিয়া", "গুটি বা পনিরের মতো আবরণ"], ["চোখ", "ঘোলা পুঁজ ও পনির"], ["মগজ", "কখনো ফোড়া"]], "df": "সালমোনেলা, ই-কোলাই। পার্থক্য: ফুসফুসে শক্ত হলদে গুটি ও এয়ারস্যাকে সবুজ ছত্রাক।", "r": "ছত্রাকের ওষুধ (অ্যান্টিফাঙ্গাল) ডাক্তারের পরামর্শে। ভেজা লিটার সরান, নতুন শুকনো লিটার দিন, ঘরে ভালো বাতাস রাখুন।", "m": "নিস্ট্যাটিন, কপার সালফেট (ডাক্তারের পরামর্শে নিয়ম মেনে), অ্যান্টিফাঙ্গাল ফিড অ্যাডিটিভ।", "p": "শুকনো পরিষ্কার লিটার, নতুন ও শুকনো খড়-তুষ, হ্যাচারি ও ট্রে পরিষ্কার, নষ্ট ফিড না খাওয়ানো।"}, {"n": "নাভি পচা / কুসুম থলির সংক্রমণ (ওমফালাইটিস)", "e": "🐣", "t": ["নাভি/বাচ্চা", "পায়খানা"], "s": "প্রথম সপ্তাহে বাচ্চা মরা, নাভি ভেজা/লাল/কালচে, পেট ফোলা।", "c": "ব্যাকটেরিয়া (ই-কোলাই, স্ট্যাফ, প্রোটিয়াস)। নোংরা ডিম, হ্যাচারি দুর্বলতা, তাপ কম-বেশি, নাভি বন্ধ না হওয়া। জন্মের প্রথম ১–৫ দিনে বেশি।", "l": [["নাভি", ["নাভি ভেজা, লাল বা কালচে ফোলা", "দুর্গন্ধ", "নাভি সম্পূর্ণ বন্ধ হয়নি"]], ["পেট", ["পেট ফোলা, ভারী", "কুসুম থলি শরীরে ঝুলে থাকা"]], ["আচরণ", ["ঝিমানো, জড়ো হয়ে বসে থাকা", "খাবার-পানি না খাওয়া", "কিচিরমিচির কমে যাওয়া"]], ["শরীর", ["ছোট ও দুর্বল বাচ্চা", "সাদা-সবুজ পায়খানা"]]], "pm": [["কুসুম থলি", "না শোষা, সবুজ-হলুদ বা কালচে, ছানাকাটা বা পচা"], ["নাভির চারপাশ", "ফোলা, লাল, ভেজা, পুঁজ"], ["লিভার", "ফ্যাকাশে বা সবুজ ছোপ"], ["হৃদপিণ্ড", "কখনো আবরণ"], ["পেট", "তরল জমা"]], "df": "সালমোনেলা, ব্রুডিংয়ে ভুল, অ্যাসপারজিলোসিস। পার্থক্য: কুসুম থলি পচা ও নাভি ভেজা/কালচে।", "r": "ডাক্তারের পরামর্শে অ্যান্টিবায়োটিক। ব্রুডিং তাপমাত্রা ঠিক রাখুন, পরিষ্কার পানি-ফিড দিন, মরা বাচ্চা সরিয়ে ফেলুন।", "m": "এনরোফ্লক্সাসিন/অ্যামোক্সিসিলিন জাতীয়, ভিটামিন-ইলেক্ট্রোলাইট, প্রোবায়োটিক।", "p": "ভালো বাচ্চার উৎস, ডিম ও ট্রে জীবাণুমুক্ত, ব্রুডার আগে গরম করা, প্রথম থেকে পরিষ্কার পানি ও ফিড।"}, {"n": "হঠাৎ মৃত্যু সিন্ড্রোম (SDS / ফ্লিপ-ওভার)", "e": "💔", "t": ["হঠাৎ"], "s": "দ্রুত বাড়া, সুস্থ দেখতে মোটা মুরগি হঠাৎ চিৎ হয়ে মরা।", "c": "বিপাকীয়/ব্যবস্থাপনাজনিত। দ্রুত বাড়ন, উচ্চ শক্তির ফিড, আলো বেশি, হঠাৎ শব্দ বা ভয়। ২–৪ সপ্তাহে, মোরগে বেশি।", "l": [["মৃত্যু ধরন", ["সুস্থ দেখতে মোটা মুরগি হঠাৎ চিৎকার করে পড়ে যাওয়া", "ডানা ঝাপটানো, পিঠ বাঁকা করে মরে যাওয়া", "বেশিরভাগ চিৎ হয়ে মরা"]], ["আচরণ", ["আগে কোনো অসুস্থতার লক্ষণ নেই", "খাবার-পানি স্বাভাবিক"]], ["কখন", ["বেশি আলোতে, হঠাৎ শব্দে বা ভয়ে বেশি", "রাতে কম"]]], "pm": [["হৃদপিণ্ড", "বড়, ফোলা, কখনো রক্তে ভরা"], ["ফুসফুস", "রক্ত জমা ও পানি"], ["লিভার", "ফোলা, নরম"], ["পেট", "খাবারে ভরা"], ["অন্ত্র", "স্বাভাবিক"]], "df": "অ্যাসাইটিস, হিট স্ট্রেস, বিষক্রিয়া। পার্থক্য: সুস্থ মোটা মুরগি হঠাৎ চিৎ হয়ে মরা, অন্য রোগের চিহ্ন নেই।", "r": "নির্দিষ্ট চিকিৎসা নেই। ব্যবস্থাপনা ঠিক করুন, ফিড নিয়ন্ত্রণ করুন।", "m": "নির্দিষ্ট ওষুধ নেই। সহায়ক: ভিটামিন ই, সেলেনিয়াম, ইলেক্ট্রোলাইট।", "p": "ফিড নিয়ন্ত্রিত দিন (প্রথম সপ্তাহের পর), আলোর মাত্রা কম রাখা, হঠাৎ শব্দ ও ভয় কমানো, ঘনত্ব ঠিক রাখা।"}, {"n": "ভিটামিন ই–সেলেনিয়াম অভাব (এনকেফালোমালাসিয়া)", "e": "🧠", "t": ["স্নায়ু", "চামড়া-পালক"], "s": "মাথা পেছনে বাঁকানো, চলতে না পারা, চামড়ার নিচে সবুজ-নীল ফোলা।", "c": "পুষ্টি অভাব। ফিডে ভিটামিন ই/সেলেনিয়াম কম, চর্বি নষ্ট (রেন্সিড)। ১–৪ সপ্তাহে।", "l": [["স্নায়ু", ["মাথা পেছনে বা পাশে বাঁকানো", "চক্কর দিয়ে হাঁটা বা পড়ে যাওয়া", "পা সামনে-পেছনে ছুড়া", "ভারসাম্য হারানো", "কাঁপুনি"]], ["চামড়া (এক্সুডেটিভ ডায়াথেসিস)", ["পেট ও বুকে সবুজ-নীলচে ফোলা", "চামড়ার নিচে রক্ত-তরল জমা", "পা ও ডানার নিচে ফোলা"]], ["মাংসপেশি", ["শরীর শুকিয়ে যাওয়া", "ডানা-পা দুর্বল"]]], "pm": [["সেরিবেলাম (মগজ)", "নরম, ফোলা, কখনো সবুজ-হলুদ ছোপ"], ["চামড়ার নিচে", "সবুজ-নীল তরল ও ফোলা"], ["পেশি", "সাদা-ধূসর ফ্যাকাশে রেখা"], ["জিজার্ড", "ফ্যাকাশে পেশি"]], "df": "রানিক্ষেত, মেরেক্স, ভিটামিন বি১ অভাব। পার্থক্য: জ্বর বা পায়খানা সমস্যা নেই, ভিটামিন ই দিলে উন্নতি হয়।", "r": "ভিটামিন ই ও সেলেনিয়াম পানিতে বা ফিডে দিন (ডাক্তারের পরামর্শে মাত্রায়)। নষ্ট ফিড বদলান।", "m": "ভিটামিন ই + সেলেনিয়াম, মাল্টিভিটামিন প্রিমিক্স।", "p": "ভালো ফিড, ফিড ঠান্ডা ও শুকনো জায়গায় সংরক্ষণ, এন্টিঅক্সিডেন্ট যুক্ত ফিড।"}, {"n": "অ্যামোনিয়া পোড়া (লিটারের গ্যাস)", "e": "🧪", "t": ["শ্বাস", "চোখ-মাথা"], "s": "চোখ লাল, পানি, চোখ বন্ধ, শ্বাসকষ্ট, ঘরে ঝাঁঝালো গন্ধ।", "c": "পরিবেশ। ভেজা লিটার, বাতাস চলাচল কম, বেশি ঘনত্ব, বেশি তাপ।", "l": [["চোখ", ["চোখ লাল, পানি পড়া", "চোখ বন্ধ করে বসে থাকা", "চোখ ফোলা ও আঠালো, অন্ধ হয়ে যেতে পারে"]], ["শ্বাস", ["শ্বাসকষ্ট, কাশি", "নাক দিয়ে সর্দি"]], ["পা ও বুক", ["পায়ের পাতা পোড়া/ফোলা (ফুট প্যাড ডার্মাটাইটিস)", "বুকে ফোসকা বা কালচে দাগ"]], ["আচরণ", ["খাবার কম, বাড়ন কম", "ঝিমানো, ঘরের এক কোণে জড়ো হওয়া", "সিআরডি-ই-কোলাই দ্বিতীয় সংক্রমণ"]]], "pm": [["চোখ", "লাল, ঘোলা, কর্নিয়ায় ক্ষত"], ["ট্রাকিয়া", "লাল ও প্রদাহ"], ["ফুসফুস", "জমাট"], ["এয়ারস্যাক", "ঘোলা"], ["পায়ের তলা", "পোড়া ঘা"]], "df": "সিআরডি, আইবি, করাইজা। পার্থক্য: ঘরে ঝাঁঝালো গন্ধ আর চোখ লাল, বাতাস ঠিক করলে উন্নতি।", "r": "ঘরের বাতাস চলাচল বাড়ান, ভেজা লিটার সরান, নতুন শুকনো লিটার দিন। ভিটামিন এ ও সি দিন।", "m": "ভিটামিন এ, ভিটামিন সি, চোখের জন্য ডাক্তারের পরামর্শে অ্যান্টিবায়োটিক চোখের ড্রপ।", "p": "লিটার শুকনো রাখা, পানির পাত্র ফুটো/উপচে না পড়া, লিটার ট্রিটমেন্ট, ভেন্টিলেশন ঠিক।"}, {"n": "গাউট ও কিডনি সমস্যা (ইউরেট জমা)", "e": "🧂", "t": ["ফোলা", "পা/হাঁটা"], "s": "পা ও জয়েন্ট ফোলা, খোঁড়ানো, কিডনি ফ্যাকাশে, সাদা চুন জমা।", "c": "বিপাকীয়/পানির অভাব। পানি কম খাওয়া, প্রোটিন ও ক্যালসিয়াম বেশি, আইবি-ভাইরাসে কিডনি আক্রান্ত, ওষুধ বা বিষ।", "l": [["জয়েন্ট (আর্টিকুলার গাউট)", ["পায়ের জয়েন্ট ফোলা ও শক্ত", "খুঁড়িয়ে হাঁটা", "হাঁটতে কষ্ট"]], ["পেটের (ভিসেরাল গাউট)", ["ঝিমানো, খাবার কম", "পানি বেশি বা কম খাওয়া", "হঠাৎ মৃত্যু", "সাদা পাতলা মল (ইউরেট)"]], ["শরীর", ["ডিহাইড্রেশন", "পা শুকনো", "রোগা"]]], "pm": [["কিডনি", "ফ্যাকাশে, ফোলা, ইউরেট জমে সাদা চুনের মতো"], ["ইউরেটার", "সাদা চুন জমে নল ভরে যাওয়া"], ["হৃদপিণ্ড-লিভার", "উপরে সাদা চুনের আবরণ (ভিসেরাল গাউট)"], ["জয়েন্ট", "সাদা চকের মতো ইউরেট জমা"]], "df": "ই-কোলাই (লিভারে সাদা আবরণ), আইবি। পার্থক্য: কিডনি ও জয়েন্টে সাদা চুনের মতো শক্ত জমাট।", "r": "পরিষ্কার ঠান্ডা পানি পর্যাপ্ত দিন, প্রোটিন কিছুটা কমান, কিডনি টনিক ও ইলেক্ট্রোলাইট দিন (ডাক্তারের পরামর্শে)।", "m": "কিডনি টনিক (পটাশিয়াম সাইট্রেট), ইলেক্ট্রোলাইট; ডাক্তারের পরামর্শে অন্য ওষুধ।", "p": "পানির পাত্র সবসময় ভরা, ফিডে ক্যালসিয়াম-ফসফরাস অনুপাত ঠিক, আইবি টিকা, গরমে পানি ঠান্ডা রাখা।"}, {"n": "পানিশূন্যতা (ডিহাইড্রেশন) ও পানির সমস্যা", "e": "💧", "t": ["ফোলা"], "s": "চোখ বসে যাওয়া, পা শুকনো, ঝিমানো, পানির পাত্র খালি বা নোংরা।", "c": "ব্যবস্থাপনা। পানির লাইন বন্ধ, নিপল কম, গরম, নোংরা বা ঘোলা পানি, ওষুধ/টিকার কারণে পানি কম খাওয়া।", "l": [["শরীর", ["চোখ বসে যাওয়া", "পা ও চামড়া শুকনো, ভাঁজ পড়া", "ঝুঁটি ফ্যাকাশে ও শুকনো", "রোগা, ওজন কমে"]], ["আচরণ", ["ঝিমানো, পানির কাছে বারবার যাওয়া", "হাঁপানো", "খাবার কমে যাওয়া"]], ["পায়খানা", ["শুকনো, কঠিন পায়খানা বা অতিরিক্ত ইউরেট"]], ["মৃত্যু", ["শুকিয়ে মৃত্যু, বিশেষ করে ছোট বাচ্চায়", "গরমে বেশি"]]], "pm": [["শরীর", "শুকনো, মাংস কালচে"], ["কিডনি", "ফ্যাকাশে, ইউরেট জমা"], ["অন্ত্র", "শুকনো"], ["ক্রপ", "খালি"]], "df": "হিট স্ট্রেস, গাউট, IB। পার্থক্য: পানির পাত্র খালি/নষ্ট, পানি দিলে দ্রুত ভালো হয়।", "r": "পরিষ্কার, ঠান্ডা পানি সাথে সাথে দিন। ইলেক্ট্রোলাইট ও গ্লুকোজ দিন। পানির লাইন ও নিপল পরীক্ষা করুন।", "m": "ইলেক্ট্রোলাইট, গ্লুকোজ, ওরাল স্যালাইন (পোল্ট্রির জন্য), ভিটামিন সি।", "p": "পানির লাইন নিয়মিত পরীক্ষা, পর্যাপ্ত নিপল/পাত্র, গরমে ঠান্ডা পানি, ট্যাংক পরিষ্কার, ওষুধ/টিকার পর পানি কম খায় কিনা দেখা।"}];
+const DIS_CHIPS=["পায়খানা", "শ্বাস", "স্নায়ু", "হঠাৎ", "ফোলা", "পা/হাঁটা", "চোখ-মাথা", "চামড়া-পালক", "নাভি/বাচ্চা"];
+
+
+let _disChip="",_disQ="";
+function disNorm(s){return String(s||"").toLowerCase()}
+function disUl(a){return '<ul class="dis-ul">'+a.map(x=>'<li>'+x+'</li>').join("")+'</ul>'}
+function disCard(d){
+ let sy=(d.l||[]).map(g=>'<div class="dis-g">'+g[0]+'</div>'+disUl(g[1])).join("")||'<p>'+d.s+'</p>';
+ let pm=(d.pm||[]).length?'<div class="dis-k">🔬 পোস্টমর্টেমে কী পাওয়া যাবে</div><table class="dis-pm"><tbody>'+d.pm.map(x=>'<tr><th>'+x[0]+'</th><td>'+x[1]+'</td></tr>').join("")+'</tbody></table>':'';
+ return '<details class="dis-card'+(d.urgent?' urgent':'')+'"><summary><span class="dis-e">'+d.e+'</span><span class="dis-n">'+d.n+'</span></summary><div class="dis-b">'+
+  (d.c?'<div class="dis-k">📌 কী কারণে হয়</div><p>'+d.c+'</p>':'')+
+  '<div class="dis-k">🔍 লক্ষণ (বিস্তারিত)</div>'+sy+pm+
+  (d.df?'<div class="dis-k">⚖️ কোনটার সাথে গুলিয়ে ফেলা যায়</div><p>'+d.df+'</p>':'')+
+  '<div class="dis-k">💊 কী করবেন</div><p>'+d.r+'</p><div class="dis-k">🧪 ওষুধের নাম (উদাহরণ)</div><p>'+d.m+'</p><div class="dis-k">🛡️ প্রতিরোধ</div><p>'+d.p+'</p></div></details>';
+}
+const DIS_PMGUIDE='<details class="dis-card dis-pmg"><summary><span class="dis-e">🧤</span><span class="dis-n">পোস্টমর্টেম কীভাবে দেখবেন</span></summary><div class="dis-b"><div class="dis-k">আগে নিরাপত্তা</div>'+disUl(["দস্তানা, মাস্ক ও পুরনো কাপড় পরুন","বার্ড ফ্লু বা রানিক্ষেত সন্দেহ হলে নিজে কাটবেন না, ডাক্তারকে জানান","বন্ধ ঘরে নয়, খোলা জায়গায় আলাদা টেবিলে দেখুন","মরা মুরগি অসুস্থ মুরগির কাছে না রাখা"])+'<div class="dis-k">কোন মুরগি দেখবেন</div>'+disUl(["সদ্য মরা (২–৩ ঘণ্টার মধ্যে) মুরগি ভালো, পচা হলে ভুল হতে পারে","একটার বদলে ৩–৫টা দেখুন","মরণাপন্ন কিন্তু বেঁচে থাকা ১–২টা মুরগিও দেখলে সুবিধা হয়"])+'<div class="dis-k">কীভাবে দেখবেন (ধাপে ধাপে)</div>'+disUl(["১. বাইরে: চোখ, মুখ, ঝুঁটি, পা, পায়ু, নাভি, চামড়া দেখুন","২. বুক-পেটের চামড়া কেটে নিচের পেশি ও চর্বি দেখুন (রক্তক্ষরণ?)","৩. বুকের হাড় কেটে হৃদপিণ্ড, লিভার, ফুসফুস, এয়ারস্যাক দেখুন","৪. ট্রাকিয়া (শ্বাসনালী) লম্বা করে কেটে ভেতর দেখুন","৫. পাকস্থলী-জিজার্ড কেটে দেখুন; অন্ত্র খুলে সিকা, ক্ষুদ্রান্ত্র দেখুন","৬. বার্সা (লেজের কাছে ছোট থলি), কিডনি, স্প্লিন, ডিম্বাশয় দেখুন","৭. পায়ের জয়েন্ট ও স্নায়ুও দেখুন যদি পা সমস্যা থাকে"])+'<div class="dis-k">শেষে</div>'+disUl(["মরা মুরগি গভীরে পুঁতে দিন বা পুড়িয়ে ফেলুন, ফেলে রাখবেন না","হাত-সরঞ্জাম জীবাণুনাশকে ধুয়ে নিন","কাজের জামা আলাদা ধুয়ে ফেলুন","যা পেলেন তা লিখে রাখুন, ছবি তুলে ডাক্তারকে দেখান"])+'</div></details>';
+function renderDisease(){
+ let el=document.getElementById("disList");if(!el)return;
+ let q=disNorm(_disQ).trim(),c=_disChip;
+ let txt=d=>disNorm([d.n,d.s,d.c,d.r,d.p,d.m,d.df,(d.l||[]).map(g=>g[0]+" "+g[1].join(" ")).join(" "),(d.pm||[]).map(x=>x[0]+" "+x[1]).join(" ")].join(" "));
+ let list=DIS_DATA.filter(d=>(!c||d.t.indexOf(c)>=0)&&(!q||txt(d).indexOf(q)>=0));
+ let chips=document.getElementById("disChips");
+ if(chips)chips.innerHTML='<button type="button" class="dchip'+(c?"":" on")+'" onclick="disChip(\'\')">সব ('+DIS_DATA.length+')</button>'+DIS_CHIPS.map(x=>'<button type="button" class="dchip'+(c===x?" on":"")+'" onclick="disChip(\''+x+'\')">'+x+'</button>').join("");
+ el.innerHTML=(q||c?"":DIS_PMGUIDE)+(list.length?list.map(disCard).join(""):'<div class="hint">কিছু পাওয়া যায়নি</div>');
+}
+window.disChip=function(c){_disChip=c;renderDisease()};
+window.disSearch=function(v){_disQ=v;renderDisease()};
+
+try{renderDisease()}catch(e){console.error(e)}
+
+/* ── দ্রুত যাওয়ার বোতাম (অন্যান্য বিক্রি ও বিশ্লেষণ পাতা) ── */
+function jumpNavH(){let n=document.querySelector("nav");return n?n.getBoundingClientRect().height:0}
+function buildJumps(pageId,items){
+ let pg=document.getElementById(pageId);if(!pg)return;pg.querySelectorAll(".jump-row").forEach(r=>r.remove());
+ let row=document.createElement("div");row.className="jump-row";
+ items.forEach(it=>{let b=document.createElement("button");b.type="button";b.className="dchip";b.textContent=it.label;
+  b.onclick=()=>{let nh=jumpNavH()+(row.getBoundingClientRect().height||44)+6;let y=it.el.getBoundingClientRect().top+window.pageYOffset-nh;window.scrollTo({top:Math.max(0,y),behavior:"smooth"});
+   row.querySelectorAll(".dchip").forEach(x=>x.classList.remove("on"));b.classList.add("on");row.scrollTo({left:b.offsetLeft-row.clientWidth/2+b.clientWidth/2,behavior:"smooth"})};row.appendChild(b)});
+ pg.insertBefore(row,pg.firstChild);
+ let fix=()=>{row.style.top=jumpNavH()+"px"};fix();window.addEventListener("resize",fix);
+ /* নেভ উচ্চতা বদলালে আবার ঠিক করা */
+ new MutationObserver(fix).observe(document.body,{attributes:true,subtree:false});setTimeout(fix,600);setTimeout(fix,2000);
+}
+function initJumps(){
+ try{
+  let os=document.getElementById("othersales");
+  if(os){let it=[...os.querySelectorAll(":scope > .section")].map(el=>({el,label:el.textContent.replace(/\s+/g," ").trim().replace("বেচে যাওয়া ","").replace("অন্যান্য বিক্রির ","").replace("গিফট / নিজের খাওয়ার মুরগি","গিফট")}));buildJumps("othersales",it)}
+  /* বিশ্লেষণের বোতাম renderAnExtra থেকে বানানো হয় */
+ }catch(e){console.error(e)}
+}
+initJumps();
+
+
+(function(){
+const $a=id=>document.getElementById(id);
+const bn=n=>Number(n).toLocaleString("bn-BD");
+const fb=(n,d)=>Number(n).toLocaleString("bn-BD",{maximumFractionDigits:d===undefined?2:d});
+const tk=n=>(n<0?"−":"")+"৳"+fb(Math.abs(n),0);
+const en=s=>String(s||"").replace(/[০-৯]/g,x=>"০১২৩৪৫৬৭৮৯".indexOf(x));
+/* ── বিশ্লেষণ: নতুন অংশ (ব্যাচের মান, ক্রেতা, জমা খরচ) ── */
+function renderEpef(){
+ let el=$a("anEpef");if(!el)return;
+ let f=fcrStats(),chicks=+state.chicks||0,dead=deathTotal()||(+state.dead||0),age=days();
+ if(!(chicks>0)||!state.startDate||age<=0||!(f.fcr>0)){el.innerHTML='<div class="an-alert info">বাচ্চা, তারিখ ও দৈনিক ফিডের হিসাব দিলে এখানে ব্যাচের মান দেখা যাবে।</div>';return}
+ let bq=Math.max(0,chicks-dead),sv=chicks>0?bq/chicks*100:0,aw=bq>0?f.tw/bq:0,ep=sv*aw*100/(age*f.fcr);
+ let lv=ep>=350?["চমৎকার","#3ddc84"]:ep>=300?["ভালো","#7fe0b0"]:ep>=250?["মোটামুটি","#fbbf24"]:["দুর্বল","#ff7070"];
+ let row=(l,v)=>'<div class="lc-row"><span>'+l+'</span><b>'+v+'</b></div>';
+ el.innerHTML='<div class="epef-big" style="color:'+lv[1]+'"><b>'+Math.round(ep)+'</b><span>'+lv[0]+'</span></div>'+
+  '<div class="epef-scale"><i style="left:'+Math.max(0,Math.min(100,(ep-150)/250*100))+'%"></i></div><div class="epef-lab"><span>১৫০</span><span>২৫০</span><span>৩০০</span><span>৩৫০+</span></div>'+
+  row("বাঁচার হার",sv.toFixed(1)+"%")+row("গড় ওজন",aw.toFixed(2)+" কেজি"+(f.est?" (আনুমানিক)":""))+row("বয়স",bn(age)+" দিন")+row("FCR",f.fcr.toFixed(2))+
+  '<div class="an-note">ব্যাচের মান (EPEF) = বাঁচার হার% × গড় ওজন(কেজি) × ১০০ ÷ (বয়স × FCR)। যত বেশি তত ভালো: ৩৫০+ চমৎকার, ৩০০–৩৪৯ ভালো, ২৫০–২৯৯ মোটামুটি, ২৫০ এর নিচে দুর্বল। ব্যাচ চলছে, তাই আজকের হিসাবে। এটা বিভিন্ন ব্যাচ মেলাতে কাজে লাগে।</div>';
+}
+function renderBuyers(){
+ let el=$a("anBuyers");if(!el)return;
+ let m={};(state.sales||[]).forEach(r=>{let n=String(r.customer||"").trim()||"নাম নেই",o=m[n]||(m[n]={n:n,q:0,kg:0,amt:0,paid:0});o.q+=+r.qty||0;o.kg+=+r.weight||0;o.amt+=(+r.weight||0)*(+r.rate||0);o.paid+=+r.paid||0});
+ let a=Object.keys(m).map(k=>m[k]);
+ if(!a.length){el.innerHTML='<div class="an-note">এখনও কোনো বিক্রি নেই।</div>';return}
+ a.sort((x,y)=>(y.amt-y.paid)-(x.amt-x.paid)||y.amt-x.amt);
+ let T=a.reduce((t,x)=>({q:t.q+x.q,kg:t.kg+x.kg,amt:t.amt+x.amt,paid:t.paid+x.paid}),{q:0,kg:0,amt:0,paid:0}),due=T.amt-T.paid;
+ let h=due>0?'<div class="an-alert info"><b>মোট বাকি ৳'+fb(due,0)+'</b>'+(a[0].amt-a[0].paid>0?' — সবচেয়ে বেশি বাকি: '+a[0].n+' (৳'+fb(a[0].amt-a[0].paid,0)+')':'')+'</div>':'<div class="an-alert good"><b>✅ কোনো বাকি নেই</b></div>';
+ h+='<div class="an-proj" style="margin-top:8px"><table><thead><tr><th>ক্রেতা</th><th>মুরগি</th><th>কেজি</th><th>গড় দর</th><th>মোট</th><th>বাকি</th></tr></thead><tbody>';
+ a.forEach(x=>{let d=x.amt-x.paid;h+='<tr class="'+(d>0?"neg":"")+'"><td>'+x.n+'</td><td>'+bn(x.q)+'</td><td>'+fb(x.kg,0)+'</td><td>'+(x.kg>0?'৳'+fb(x.amt/x.kg,0):'—')+'</td><td>'+tk(x.amt)+'</td><td>'+(d>0?tk(d):'—')+'</td></tr>'});
+ h+='<tr class="best"><td><b>সব মিলিয়ে</b></td><td>'+bn(T.q)+'</td><td>'+fb(T.kg,0)+'</td><td>'+(T.kg>0?'৳'+fb(T.amt/T.kg,0):'—')+'</td><td>'+tk(T.amt)+'</td><td>'+(due>0?tk(due):'—')+'</td></tr></tbody></table></div>';
+ el.innerHTML=h;
+}
+function renderCostWk(){
+ let el=$a("anCostWk");if(!el)return;
+ if(!state.startDate||!(+state.chicks>0)){el.innerHTML='<div class="an-note">বাচ্চা ও বাচ্চা আসার তারিখ দিন।</div>';return}
+ const a0=new Date(state.startDate+"T00:00:00"),t0=new Date(todayISO()+"T00:00:00");
+ let nd=Math.max(1,Math.min(120,Math.round((t0-a0)/864e5)+1)),ds=[];
+ for(let i=0;i<nd;i++){let d=new Date(a0);d.setDate(d.getDate()+i);ds.push(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"))}
+ let idx={};ds.forEach((d,i)=>idx[d]=i);let cost=ds.map(()=>0),dead=ds.map(()=>0),chickCost=(+state.chicks||0)*(+state.chickPrice||0);
+ ["feed","medicine","other","litter","power"].forEach(k=>(state[k]||[]).forEach(r=>{if(r.date in idx)cost[idx[r.date]]+=(+r.qty||0)*(+r.rate||0)}));
+ if(wageOn(state))ds.forEach((d,i)=>{cost[i]+=wageOnDay(state,d)});else (state.workers||[]).forEach(r=>{if(r.date in idx)cost[idx[r.date]]+=+r.amount||0});
+ (state.rent||[]).forEach(r=>{if(r.date in idx)cost[idx[r.date]]+=+r.amt||0});
+ (state.deaths||[]).forEach(r=>{if(r.date in idx)dead[idx[r.date]]+=+r.qty||0});
+ let rows=[],cc=0,cd=0,prev=0,chicks=+state.chicks||0;
+ for(let w=0;w*7<nd;w++){let e=Math.min(nd-1,w*7+6),wc=0;for(let i=w*7;i<=e;i++){wc+=cost[i];cd+=dead[i]}cc+=wc;let alive=Math.max(1,chicks-cd),per=(cc-0)/alive+chickCost/alive,inc=wc/alive;rows.push({w:w+1,days:e-w*7+1,wc:wc,per:per,inc:inc,part:e-w*7<6})}
+ if(!rows.length||rows.every(r=>r.wc===0)){el.innerHTML='<div class="an-note">এখনও কোনো খরচের এন্ট্রি নেই।</div>';return}
+ let full=rows.filter(r=>!r.part),note="";
+ if(full.length>=2){let l=full[full.length-1],p=full[full.length-2];if(p.inc>0&&l.inc>p.inc*1.25)note='<div class="an-alert info"><b>⚠️ '+bn(l.w)+'ম সপ্তাহে প্রতি মুরগির খরচ আগের সপ্তাহের চেয়ে অনেক বেড়েছে</b> (৳'+fb(l.inc,1)+' বনাম ৳'+fb(p.inc,1)+') — ফিড, ওষুধ বা অন্য বড় খরচ দেখুন।</div>'}
+ let h=note+'<div class="an-proj"><table><thead><tr><th>সপ্তাহ</th><th>সেই সপ্তাহে খরচ</th><th>প্রতি মুরগিতে বাড়ল</th><th>প্রতি মুরগিতে জমা (বাচ্চা সহ)</th></tr></thead><tbody>';
+ rows.forEach(r=>{h+='<tr><td>'+bn(r.w)+'ম'+(r.part?' <small>('+bn(r.days)+' দিন)</small>':'')+'</td><td>'+tk(r.wc)+'</td><td>৳'+fb(r.inc,1)+'</td><td><b>৳'+fb(r.per,1)+'</b></td></tr>'});
+ h+='</tbody></table></div><div class="an-note">প্রতি মুরগি = সেই দিন পর্যন্ত মোট খরচ ÷ বেঁচে থাকা মুরগি (বিক্রি সহ)। এতে দেখা যায় কোন সপ্তাহে খরচ বেশি বাড়ছে।</div>';
+ el.innerHTML=h;
+}
+var _anJSig="";
+function anVisibleBoxes(){let an=$a("analysis");return an?[...an.querySelectorAll(".an-box")].filter(el=>el.style.display!=="none"&&!el.dataset.hide):[]}
+function anJumpLabel(el){let t=el.querySelector(".an-title");if(!t)return null;let l=t.textContent.replace(/\s+/g," ").trim().split(/[(—]/)[0].trim();
+ return l.replace("আগের ব্যাচের সঙ্গে তুলনা","ব্যাচ তুলনা").replace("কবে বিক্রি করলে বেশি লাভ","কবে বিক্রি").replace("দৈনিক ফিড বনাম স্ট্যান্ডার্ড","ফিড বনাম স্ট্যান্ডার্ড").replace("ফিড কতদিন চলবে","ফিড").replace("লাভ-লোকসান বিশ্লেষণ","লাভ-লোকসান").replace("ক্রেতা অনুযায়ী বিশ্লেষণ","ক্রেতা").replace("প্রতি মুরগির জমা খরচ","জমা খরচ").replace("মৃত্যুর বিশ্লেষণ","মৃত্যু")}
+function anEnDigits(){let an=$a("analysis");if(!an)return;let w=document.createTreeWalker(an,NodeFilter.SHOW_TEXT,null),n,L=[];while(n=w.nextNode()){if(/[০-৯]/.test(n.nodeValue))L.push(n)}L.forEach(x=>{x.nodeValue=en(x.nodeValue)})}
+function renderAnExtra(){
+ renderEpef();renderBuyers();renderCostWk();
+ let cb=$a("anCmpBox"),cmp=$a("anCmp");if(cb&&cmp)cb.style.display=/এখনও নেই/.test(cmp.textContent)?"none":"";
+ let bx=anVisibleBoxes(),sig=bx.map(anJumpLabel).join("|");
+ if(sig!==_anJSig){_anJSig=sig;buildJumps("analysis",bx.map(el=>({el:el,label:anJumpLabel(el)})).filter(x=>x.label))}
+ anEnDigits();
+}
+(function(){let an=document.getElementById("analysis");if(!an||typeof MutationObserver==="undefined")return;let busy=false;
+ new MutationObserver(()=>{if(busy)return;busy=true;try{anEnDigits()}catch(e){}busy=false}).observe(an,{childList:true,subtree:true,characterData:true})})();
+/* ── ড্যাশবোর্ডে বয়সের নিচে ওজন ── */
+function heroW(){
+ let el=$a("hhW");if(!el)return;
+ try{
+  if(!(+state.chicks>0)||!state.startDate){el.innerHTML="";el.style.display="none";return}
+  let age=days(),w=anW0(),std=stdAt(age)/1000;
+  if(!(w&&w.w>0)||!(std>0)||age<1){el.innerHTML="";el.style.display="none";return}
+  let r=w.w/std,c=r>=0.97?"g":r>=0.9?"y":"r",g=Math.round(w.w*1000);
+  el.style.display="";el.innerHTML='<em>⚖️ ওজন</em><b class="hw-'+c+'">'+en(bn(g))+' গ্রাম</b><small>স্ট্যান্ডার্ড '+en(bn(Math.round(std*1000)))+'</small>';
+ }catch(e){el.innerHTML="";el.style.display="none"}
+}
+const _rHW=window.render;
+window.render=function(){const r=_rHW.apply(this,arguments);try{heroW()}catch(e){}return r};
+try{heroW()}catch(e){}
+window.renderAnExtra=renderAnExtra;
+try{renderAnExtra()}catch(e){console.error(e)}
 })();
