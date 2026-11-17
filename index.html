@@ -868,7 +868,9 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 
 .hh-dates{align-self:stretch;width:100%;box-sizing:border-box}
 .hh-dates .hh-d b{font-size:15px}
-.hh-wt b{font-size:15px}
+.hh-wt b,.hh-sold b{font-size:15px}
+.hh-sold small{font-size:10px;color:#9fb3c8;white-space:nowrap}
+.hh-sold .hw-g{color:#3ddc84}
 .hh-wt .hw-g{color:#3ddc84}.hh-wt .hw-y{color:#fbbf24}.hh-wt .hw-r{color:#ff6b6b}
 .hh-wt small{font-size:10px;color:#9fb3c8;white-space:nowrap}
 
@@ -892,6 +894,18 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 .kg-tot input{border-color:#1aad6e88!important}
 .kg-hint{display:block;font-size:12px;color:#3ddc84;margin-top:3px;min-height:0}
 .kg-hint:empty{display:none}
+
+.fd-sum{margin:8px 0 12px;padding:10px 12px;border-radius:16px;background:linear-gradient(145deg,#0f2a3d,#0b1d2b);border:1px solid #2f9e6f55}
+.fd-h{font-weight:800;font-size:14px;margin-bottom:8px}
+.fd-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.fd-t{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:12px;padding:7px 10px;display:flex;flex-direction:column}
+.fd-t span{font-size:11px;opacity:.75}
+.fd-t b{font-size:18px;margin-top:1px}
+.fd-t.fd-g b{color:#3ddc84}.fd-t.fd-y b{color:#fbbf24}
+.fd-by{margin-top:8px;border-top:1px dashed #ffffff22;padding-top:6px;font-size:12.5px}
+.fd-by>div{display:flex;justify-content:space-between;padding:2px 0}
+.fd-by span:first-child{opacity:.85}
+.fd-n{margin-top:6px;font-size:11px;opacity:.6}
 </style>
 </head>
 <body>
@@ -966,7 +980,8 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
     </div>
     <div class="hh-dates">
       <span class="hh-d hh-start"><em>📆 ব্যাচ শুরু</em><b id="startText">নেই</b></span>
-      <span class="hh-d hh-today"><em>📅 আজকের তারিখ</em><b id="today">—</b></span>
+      <span class="hh-d hh-today" style="display:none"><b id="today">—</b></span>
+      <span class="hh-d hh-sold" id="hhS" style="display:none"></span>
       <span class="hh-d hh-wt" id="hhW" style="display:none"></span>
     </div>
   </div>
@@ -1390,5 +1405,5 @@ tbody tr{transition:background .2s}tbody tr:hover td{background:#3ddc8410}
 <section id="batches" class="page"><div class="section">🗂️ সব ব্যাচের হিসাব</div><div id="batchesList"></div></section>
 
 </main>
-<script src="app.js?v=51" onerror="(function(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1a0b0b;color:#ffd9d9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 18px/1.7 sans-serif';d.innerHTML='<div style=&quot;font-size:42px&quot;>⚠️</div>app.js ফাইল পাওয়া যাচ্ছে না।<br>GitHub-এ index.html-এর পাশেই <b>app.js</b> নামে ফাইলটি আপলোড করুন (নাম ঠিক এই বানানে), তারপর পেজ রিলোড করুন।';document.body.appendChild(d);var s=document.getElementById('splash');if(s)s.remove()})()"></script>
+<script src="app.js?v=53" onerror="(function(){var d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#1a0b0b;color:#ffd9d9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font:600 18px/1.7 sans-serif';d.innerHTML='<div style=&quot;font-size:42px&quot;>⚠️</div>app.js ফাইল পাওয়া যাচ্ছে না।<br>GitHub-এ index.html-এর পাশেই <b>app.js</b> নামে ফাইলটি আপলোড করুন (নাম ঠিক এই বানানে), তারপর পেজ রিলোড করুন।';document.body.appendChild(d);var s=document.getElementById('splash');if(s)s.remove()})()"></script>
 </body></html>
