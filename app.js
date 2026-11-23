@@ -91,8 +91,8 @@ window.addEventListener("storage",ev=>{
 function switchBatch(id){let b=store.batches.find(x=>x.id===id);if(!b)return;store.activeId=id;state=b;save();render()}
 function newBatch(){openNameModal("newBatch",null,"➕ নতুন ব্যাচ শুরু করুন","ব্যাচ "+(store.batches.length+1))}
 async function toggleBatchStatus(){
- if(state.status==="closed"){state.status="active";state.closedAt=null;showToast("🔓 ব্যাচ পুনরায় চালু হয়েছে");}
- else{if(closeStats().live>0){showToast("❌ এখনও "+livePcs()+" টি মুরগি অবশিষ্ট — ক্লোজ করা যাবে না");return;}if(!await askConfirm("এই ব্যাচটি সম্পন্ন হিসেবে চিহ্নিত করবেন? পরে চাইলে আবার চালু করা যাবে।"))return;state.status="closed";state.closedAt=todayISO();showToast("✅ ব্যাচ সম্পন্ন হিসেবে চিহ্নিত হয়েছে");}
+ if(state.status==="closed"){state.status="active";state.closedAt=null;showToast("🔓 ব্যাচ চালু হয়েছে — দিন আর গোনা হবে না");}
+ else{if(closeStats().live>0){showToast("❌ এখনও "+livePcs()+" টি মুরগি অবশিষ্ট — ক্লোজ করা যাবে না");return;}if(!await askConfirm("এই ব্যাচটি সম্পন্ন হিসেবে চিহ্নিত করবেন? পরে চাইলে আবার চালু করা যাবে।"))return;state.status="closed";if(!state.lockedEnd)state.lockedEnd=todayISO();state.closedAt=state.lockedEnd;showToast("✅ ব্যাচ সম্পন্ন হিসেবে চিহ্নিত হয়েছে");}
  save();render();
 }
 async function deleteBatch(id){
@@ -161,7 +161,7 @@ function restoreData(file){
  document.getElementById("restoreFile").value="";
 }
 function deathTotal(){return (state.deaths||[]).reduce((s,r)=>s+(+r.qty||0),0)}
-function days(){if(!state.startDate)return 0;let a=new Date(state.startDate+"T00:00:00"),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.max(0,Math.floor((b-a)/86400000))}
+function days(){if(!state.startDate)return 0;let a=new Date(state.startDate+"T00:00:00"),b=state.lockedEnd?new Date(state.lockedEnd+"T00:00:00"):new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.max(0,Math.floor((b-a)/86400000))}
 function total(k){return (state[k]||[]).reduce((s,r)=>s+(+r.qty||0)*(+r.rate||0),0)}
 function rentTotal(){return (state.rent||[]).reduce((s,r)=>s+(+r.amt||0),0)}
 function salesTotal(){let ch=state.sales.reduce((s,r)=>s+(+r.weight||0)*(+r.rate||0),0);let lt=(state.litterSales||[]).reduce((s,r)=>s+(+r.qty||0)*(+r.rate||0),0);return ch+lt;}
@@ -219,7 +219,7 @@ function makePages(){
 let host=document.getElementById("generatedPages");
 for(const [key,v] of Object.entries(configs)){
 host.insertAdjacentHTML("beforeend",`<section id="${key}" class="page"><div class="section">${v[0]} হিসাব</div>
-<div class="form"><div class="fields"><label>তারিখ<input id="${key}Date" type="date"></label><label>${v[1]}<input id="${key}Name"${key==="feed"?` list="feedNames" placeholder="নাম লিখুন বা নিচে চাপ দিন" oninput="syncChips('feedName')"`:key==="medicine"?``:""}></label><label>${v[2]}<input id="${key}Qty" type="number" min="0" step=".01"></label><label>দর<input id="${key}Rate" type="number" min="0" step=".01"></label></div>${key==="feed"?feedChips("feedName"):""}<button class="add" onclick="addRow('${key}')">➕ যোগ করুন</button></div>
+<div class="form"><div class="fields"><label>তারিখ<input id="${key}Date" type="date"></label><label>${v[1]}${key==="feed"?`<select id="feedName" class="fsel"><option value="">— ফিড বেছে নিন —</option><option>প্রি-স্টাটার</option><option>স্টাটার</option><option>গ্রোয়ার</option><option>ফিনিশার</option></select>`:`<input id="${key}Name">`}</label><label>${v[2]}<input id="${key}Qty" type="number" min="0" step=".01"></label><label>দর<input id="${key}Rate" type="number" min="0" step=".01"></label></div>${key==="feed"?feedChips("feedName"):""}<button class="add" onclick="addRow('${key}')">➕ যোগ করুন</button></div>
 <div class="section">${v[0]} টেবিল</div><div class="wrap"><table><thead><tr><th>তারিখ</th><th>${v[1]}</th><th>${v[2]}</th><th>দর</th><th>মোট</th><th>অ্যাকশন</th></tr></thead><tbody id="${key}Table"></tbody></table></div></section>`);
 }
 host.insertAdjacentHTML("beforeend",`<section id="sales" class="page"><div class="section">💰 বিক্রি হিসাব</div>
@@ -228,8 +228,8 @@ host.insertAdjacentHTML("beforeend",`<section id="sales" class="page"><div class
 <datalist id="customerList"></datalist>
 <div id="pallaTotals" class="pl-sum"></div>
 <div class="section" style="margin:8px 0 4px;font-size:13px">⚖️ পাল্লা যোগ করুন</div>
-<div class="pl-row"><label>মুরগি সংখ্যা<input id="pallaQty" type="number" min="0" inputmode="numeric"></label><label>ওজন (কেজি)<input id="pallaWeight" type="number" min="0" step=".01" inputmode="decimal"></label><button class="add pl-btn" onclick="addPalla()">➕ যোগ</button></div>
-<div class="wrap pl-wrap" style="margin-top:6px"><table><thead><tr><th>পাল্লা</th><th>মুরগি</th><th>ওজন</th><th>গড়/মুরগি</th><th></th></tr></thead><tbody id="pallaTempTable"></tbody></table></div>
+<div class="pl-row"><label>ওজন (কেজি)<input id="pallaWeight" type="number" min="0" step=".01" inputmode="decimal"></label><label>মুরগি সংখ্যা<input id="pallaQty" type="number" min="0" inputmode="numeric"></label><button class="add pl-btn" id="pallaBtn" onclick="addPalla()">➕ যোগ</button></div>
+<div class="wrap pl-wrap" style="margin-top:6px"><table><thead><tr><th>পাল্লা</th><th>ওজন</th><th>মুরগি</th><th>গড়/মুরগি</th><th></th></tr></thead><tbody id="pallaTempTable"></tbody></table></div>
 <div class="section" style="margin:8px 0 4px;font-size:13px">💵 দাম ও পরিশোধ</div>
 <div class="fields"><label>দর/কেজি<input id="salesRate" type="number" step=".01" oninput="renderTempPallas()"></label><label>পরিশোধ কত<input id="salesPaid" type="number" min="0" step=".01" placeholder="যত টাকা পেয়েছেন" oninput="renderTempPallas()"></label></div><button class="tbtn-light pl-full" onclick="payFull()">✔️ সম্পূর্ণ পরিশোধ</button>
 <button class="add" onclick="addSale()" style="margin-top:10px">✅ সম্পূর্ণ বিক্রি সংরক্ষণ করুন</button>
@@ -260,14 +260,18 @@ function dsort(a){return (a||[]).map((r,i)=>[r,i]).sort((x,y)=>String(y[0].date|
 function addPalla(){
  let q=+pallaQty.value||0,w=+pallaWeight.value||0;
  if(q<=0||w<=0){showToast("❌ মুরগির সংখ্যা ও ওজন (কেজি) দুটোই লিখুন");return}
- tempPallas.push({qty:q,weight:w});
- pallaQty.value="";pallaWeight.value="";pallaQty.focus();
+ if(editPallaIdx>=0&&tempPallas[editPallaIdx]){tempPallas[editPallaIdx]={qty:q,weight:w};showToast("✅ পাল্লা "+(editPallaIdx+1)+" ঠিক হয়েছে")}
+ else tempPallas.push({qty:q,weight:w});
+ editPallaIdx=-1;pallaBtn.textContent="➕ যোগ";
+ pallaQty.value="";pallaWeight.value="";pallaWeight.focus();
  renderTempPallas();
 }
+let editPallaIdx=-1;
+function editPalla(i){let p=tempPallas[i];if(!p)return;editPallaIdx=i;pallaQty.value=p.qty;pallaWeight.value=p.weight;pallaBtn.textContent="✔️ ঠিক করুন";renderTempPallas();pallaWeight.focus();pallaWeight.scrollIntoView({block:"center",behavior:"smooth"})}
 function payFull(){let w=tempPallas.reduce((x,p)=>x+p.weight,0),r=+salesRate.value||0;if(!(w*r>0)){showToast('❌ আগে পাল্লা ও দর দিন');return}salesPaid.value=Math.round(w*r*100)/100;renderTempPallas()}
-function removePalla(i){tempPallas.splice(i,1);renderTempPallas()}
+function removePalla(i){tempPallas.splice(i,1);if(editPallaIdx===i){editPallaIdx=-1;pallaBtn.textContent="➕ যোগ";pallaQty.value="";pallaWeight.value=""}else if(editPallaIdx>i)editPallaIdx--;renderTempPallas()}
 function renderTempPallas(){
- pallaTempTable.innerHTML=tempPallas.length?tempPallas.map((p,i)=>[p,i]).reverse().map(([p,i])=>`<tr><td>${i+1}</td><td>${p.qty} টি</td><td>${p.weight} কেজি</td><td>${(p.weight/p.qty||0).toFixed(2)} কেজি</td><td><button class="del" onclick="removePalla(${i})">✕</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty" style="padding:8px">এখনও কোনো পাল্লা নেই</td></tr>`;
+ pallaTempTable.innerHTML=tempPallas.length?tempPallas.map((p,i)=>[p,i]).reverse().map(([p,i])=>`<tr${i===editPallaIdx?' style="background:#fbbf2426"':''}><td>${i+1}</td><td>${p.weight} কেজি</td><td>${p.qty} টি</td><td>${(p.weight/p.qty||0).toFixed(2)} কেজি</td><td style="white-space:nowrap"><button class="edt" onclick="editPalla(${i})">✏️</button> <button class="del" onclick="removePalla(${i})">✕</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty" style="padding:8px">এখনও কোনো পাল্লা নেই</td></tr>`;
  let totQty=tempPallas.reduce((s,p)=>s+p.qty,0),totWeight=tempPallas.reduce((s,p)=>s+p.weight,0);
  let rate=+salesRate.value||0,totMoney=totWeight*rate;
  {let nv=document.querySelector("nav");pallaTotals.style.top=(nv?nv.getBoundingClientRect().height:0)+"px";let paid=+salesPaid.value||0,due=totMoney-paid,np=tempPallas.length,avg=totQty?totWeight/totQty:0;
@@ -282,7 +286,7 @@ async function addSale(){
  state.sales=state.sales||[];
  {let avail=livePcs();if(qty>avail&&!await askConfirm("⚠️ বিক্রির মুরগি ("+qty+" টি) বর্তমান মুরগির ("+avail+" টি) চেয়ে বেশি। তবুও সংরক্ষণ করবেন?"))return;}
  state.sales.push({date:salesDate.value||todayISO(),customer:salesCustomer.value.trim(),qty,weight,rate:+salesRate.value||0,paid:+salesPaid.value||0,pallas:tempPallas.slice()});
- tempPallas=[];salesCustomer.value="";salesPaid.value="";salesRate.value="";
+ tempPallas=[];editPallaIdx=-1;pallaBtn.textContent="➕ যোগ";salesCustomer.value="";salesPaid.value="";salesRate.value="";
  save();render();renderTempPallas();showToast("✅ বিক্রি সংরক্ষণ হয়েছে");
 }
 
@@ -549,7 +553,7 @@ window.shareReportExcel=shareReportExcel;
 function workersPaid(b){b=b||state;return (b.workers||[]).reduce((s,r)=>s+(+r.amount||0),0)}
 const _wIso=()=>new Date().toLocaleDateString("en-CA");
 function wageOn(b){return !!(b&&b.workStart&&(+b.dailyWage>0))}
-function wageEnd(b){return (b.status==="closed"&&b.closedAt)?b.closedAt:_wIso()}
+function wageEnd(b){return (b.status==="closed"&&b.closedAt)?b.closedAt:(b.lockedEnd||_wIso())}
 function _wDays(a,z){return Math.round((new Date(z+"T00:00:00Z")-new Date(a+"T00:00:00Z"))/86400000)+1}
 function wageStats(b,from,to){
  b=b||state;
@@ -757,6 +761,58 @@ function renderMedSchedule(){
     return '<div class="ms-day'+(isT?' today':'')+'"><div class="ms-dh"><span class="ms-dd">'+(isT?'📍 আজ • ':'')+esc(r.date||"")+'</span>'+(r.age!==undefined?'<span class="ms-da">'+r.age+' দিন</span>':'')+'<span class="ms-ac"><button class="edt" onclick="openEdit(\'medSchedule\','+i+')">✏️</button><button class="del" onclick="delMedSchedule('+i+')">🗑️</button></span></div><div class="ms-pls">'+(pills||'<div class="ms-none">কোনো মেডিসিন নেই</div>')+'</div></div>';
   }).join('')+(idx.length>10?'<button class="an-btn" type="button" style="margin:6px 0 12px" onclick="msShowAll()">'+(_msAll?'কম দেখান':'সব '+idx.length+' দিন দেখান')+'</button>':'');
 }
+
+
+/* ── মেডিসিন সামারি ── */
+function msSummary(){
+ let a=state.medSchedule||[],host=document.getElementById("msDays");if(!host)return;
+ let box=document.getElementById("msSum");
+ if(!box){box=document.createElement("div");box.id="msSum";let f=document.querySelector("#medschedule .ms-form");if(f)f.parentNode.insertBefore(box,f);else host.parentNode.insertBefore(box,host)}
+ if(!a.length){box.innerHTML="";return}
+ let by={},today=todayISO(),dd=0,tot=0,dn=0;
+ a.forEach(r=>{dd++;MS_SL.forEach(x=>{let m=r[x[0]];if(!m||!m.name)return;let k=m.name.trim();let o=by[k]=by[k]||{n:k,days:new Set(),t:0,d:0,first:r.date,last:r.date,dose:""};o.days.add(r.date);o.t++;tot++;let done=r.done&&r.done[x[0]];if(done){o.d++;dn++}if(r.date<o.first)o.first=r.date;if(r.date>=o.last){o.last=r.date;if(m.dose)o.dose=m.dose}})});
+ let list=Object.values(by).sort((x,y)=>y.days.size-x.days.size);
+ box.innerHTML='<div class="ms-sum"><div class="ms-sh2"><b>📋 মেডিসিন সামারি</b><span>'+dd+' দিনের শিডিউল</span></div>'+
+  '<div class="ms-sg"><div><b>'+list.length+'</b><small>আলাদা ওষুধ</small></div><div><b>'+tot+'</b><small>মোট ডোজ</small></div><div><b>'+dn+'</b><small>দেওয়া হয়েছে</small></div><div><b>'+(tot-dn)+'</b><small>বাকি</small></div></div>'+
+  list.map(o=>'<div class="ms-sr"><span class="ms-sn">💊 '+esc(o.n)+(o.dose?' <i>'+esc(o.dose)+'</i>':'')+'</span><span class="ms-sv"><b>'+o.days.size+'</b> দিন • '+o.d+'/'+o.t+' দেওয়া</span></div>').join("")+'</div>';
+}
+
+/* ── নোটে অংক: যোগ, বিয়োগ, গুণ, ভাগ ── */
+function ncParse(s){
+ let p=0;const t=s;
+ const ws=()=>{while(p<t.length&&t[p]===" ")p++};
+ function num(){ws();let st=p;while(p<t.length&&/[0-9.]/.test(t[p]))p++;if(st===p)throw 0;let v=parseFloat(t.slice(st,p));if(!isFinite(v))throw 0;return v}
+ function atom(){ws();if(t[p]==="("){p++;let v=expr();ws();if(t[p]!==")")throw 0;p++;return v}if(t[p]==="-"){p++;return -atom()}if(t[p]==="+"){p++;return atom()}return num()}
+ function term(){let v=atom();for(;;){ws();let c=t[p];if(c==="*"){p++;v*=atom()}else if(c==="/"){p++;let d=atom();if(d===0)throw 0;v/=d}else return v}}
+ function expr(){let v=term();for(;;){ws();let c=t[p];if(c==="+"){p++;v+=term()}else if(c==="-"){p++;v-=term()}else return v}}
+ let v=expr();ws();if(p<t.length)throw 0;return v;
+}
+function ncLine(line){
+ line=String(line).split("=")[0].replace(/\b\d{4}[-\/]\d{1,2}[-\/]\d{1,2}\b|\b\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}\b|[০-৯]{1,2}[-\/][০-৯]{1,2}[-\/][০-৯]{2,4}/g," ");
+ let m=line.match(/[0-9০-৯(][0-9০-৯.,\s+\-*\/×÷()xX]*[0-9০-৯)]/g);
+ if(m)for(let k=m.length-1;k>=0;k--){
+  let raw=m[k].trim();
+  if(!/[+\-*\/×÷]/.test(raw.replace(/^[-+]/,"")))continue;
+  let s=raw.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/,/g,"").replace(/[×xX]/g,"*").replace(/÷/g,"/");
+  try{let v=ncParse(s);if(isFinite(v))return{expr:raw,val:Math.round(v*1e6)/1e6}}catch(e){}
+ }
+ let n=line.match(/[0-9০-৯][0-9০-৯,]*(?:\.[0-9০-৯]+)?/g);
+ if(n){let s=n[n.length-1].replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/,/g,""),v=parseFloat(s);if(isFinite(v))return{expr:line.trim(),val:v,plain:true}}
+ return null;
+}
+function ncAll(text){let o=[];String(text||"").split("\n").forEach(l=>{let r=ncLine(l);if(r)o.push(r)});return o}
+const ncFmt=v=>fmt(Math.round(v*100)/100);
+function ncTotHtml(text){let r=ncAll(text);if(r.length<2)return"";let t=r.reduce((s,x)=>s+x.val,0);return `<div class="nc-box"><div class="nc-tot" style="margin:0;padding:0;border:0"><span>🧮 সব উত্তরের মোট (${r.length}টি)</span><b onclick="ncCopy('${Math.round(t*1e6)/1e6}')" style="cursor:pointer">${ncFmt(t)}</b></div></div>`}
+function ncHtml(text){return String(text).split("\n").map(l=>{let r=ncLine(l);return esc(l)+(r&&!r.plain?`<span class="nc-eq">= ${ncFmt(r.val)}</span>`:"")}).join("\n")}
+window.noteCalcLive=function(){
+ let box=document.getElementById("noteCalc"),ta=document.getElementById("noteText");if(!box||!ta)return;
+ let r=ncAll(ta.value);
+ if(!r.length){box.style.display="none";box.innerHTML="";return}
+ let tot=r.reduce((s,x)=>s+x.val,0);
+ box.style.display="block";
+ box.innerHTML=r.map(x=>`<div class="nc-r"><span class="nc-e">${esc(x.expr)}</span><span class="nc-v" onclick="ncCopy('${x.val}')" title="চাপলে কপি হবে">= ${ncFmt(x.val)}</span></div>`).join("")+(r.length>1?`<div class="nc-tot"><span>সব উত্তরের যোগফল</span><b onclick="ncCopy('${Math.round(tot*1e6)/1e6}')" style="cursor:pointer">${ncFmt(tot)}</b></div>`:"");
+};
+window.ncCopy=function(v){try{navigator.clipboard.writeText(String(v)).then(()=>showToast("📋 কপি হয়েছে: "+v),()=>showToast("= "+v))}catch(e){showToast("= "+v)}};
 function addNote(){
   let title=document.getElementById("noteTitle").value.trim();
   let text=document.getElementById("noteText").value.trim();
@@ -764,7 +820,7 @@ function addNote(){
   state.notes=state.notes||[];
   state.notes.push({date:document.getElementById("noteDate").value||todayISO(),title:title,text:text,createdAt:new Date().toISOString()});
   save();renderNotes();
-  document.getElementById("noteTitle").value="";document.getElementById("noteText").value="";
+  document.getElementById("noteTitle").value="";document.getElementById("noteText").value="";noteCalcLive();
   showToast("✅ নোট সংরক্ষণ হয়েছে");
 }
 async function delNote(i){if(!await askConfirm("এই নোট মুছে ফেলবেন?"))return;state.notes=state.notes||[];state.notes.splice(i,1);save();renderNotes();showToast("🗑️ নোট মুছে ফেলা হয়েছে")}
@@ -781,14 +837,15 @@ function renderNotes(){
   host.innerHTML=rows.map(x=>{
     let r=x.r,t=(r.title||"").trim()||String(r.text||"").trim().split("\n")[0].slice(0,40)||"(শিরোনাম নেই)";
     let pv=String(r.text||"").replace(/\s+/g," ").trim().slice(0,70);
-    return `<div class="note-row" onclick="openNote(${x.i})" role="button" tabindex="0"><div class="note-ic">📌</div><div class="note-mid"><div class="note-t">${esc(t)}</div>${pv?`<div class="note-pv">${esc(pv)}${String(r.text||"").length>70?"…":""}</div>`:""}</div><div class="note-d">${esc(r.date||"")}<span>👉</span></div></div>`;
+    return `<div class="note-row" onclick="openNote(${x.i})" role="button" tabindex="0"><div class="note-ic">📌</div><div class="note-mid"><div class="note-t">${esc(t)}</div>${ncAll(r.text).length>1?`<div class="note-pv" style="color:#ffd166;font-weight:700">🧮 মোট ${ncFmt(ncAll(r.text).reduce((s,x)=>s+x.val,0))}</div>`:""}${pv?`<div class="note-pv">${esc(pv)}${String(r.text||"").length>70?"…":""}</div>`:""}</div><div class="note-d">${esc(r.date||"")}<span>👉</span></div></div>`;
   }).join("");
 }
 function openNote(i){
   let r=(state.notes||[])[i];if(!r)return;
   let t=(r.title||"").trim()||"📝 নোট";
   document.getElementById("infoTitle").textContent="📌 "+t;
-  document.getElementById("infoBody").innerHTML=`<div style="font-size:12px;color:#7a9aaa;margin-bottom:10px">📅 ${esc(r.date||"তারিখ নেই")}</div><div style="font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:#e8edf2;background:#0d1923;border:1px solid #ffffff14;border-radius:12px;padding:12px;max-height:55vh;overflow:auto">${r.text?esc(r.text):"<span style='color:#7a9aaa'>কোনো বিস্তারিত লেখা নেই</span>"}</div><div style="display:flex;gap:8px;margin-top:12px"><button class="edt" style="flex:1;padding:10px" onclick="closeInfo();openEdit('notes',${i})">✏️ এডিট</button><button class="del" style="flex:1;padding:10px" onclick="closeInfo();delNote(${i})">🗑️ মুছুন</button></div>`;
+  document.getElementById("infoBody").innerHTML=`<div style="font-size:12px;color:#7a9aaa;margin-bottom:10px">📅 ${esc(r.date||"তারিখ নেই")}</div><div style="font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word;color:#e8edf2;background:#0d1923;border:1px solid #ffffff14;border-radius:12px;padding:12px;max-height:55vh;overflow:auto">${r.text?ncHtml(r.text):"<span style='color:#7a9aaa'>কোনো বিস্তারিত লেখা নেই</span>"}</div>${ncTotHtml(r.text)}<div style="display:flex;gap:8px;margin-top:12px"><button class="edt" style="flex:1;padding:10px" onclick="closeInfo();openEdit('notes',${i})">✏️ এডিট</button><button class="del" style="flex:1;padding:10px" onclick="closeInfo();delNote(${i})">🗑️ মুছুন</button></div>`;
+  document.getElementById("infoModal").classList.add("full");
   document.getElementById("infoModal").classList.add("show");
 }
 
@@ -1018,7 +1075,7 @@ function openClose(){
  closeBody.innerHTML=`<div style="font-size:12px;color:#7a9aaa;margin-bottom:8px">${esc(state.name)} — ক্লোজ করার আগে চূড়ান্ত হিসাব দেখে নিন</div>`
   +`<div class="pgsum">${cards.map(cardHtml).join("")}</div>`
   +(x.live>0?`<div class="warnbox" style="border-color:#ff7070;color:#ffb0b0">🚫 <b>ক্লোজ করা যাবে না!</b><br>খামারে এখনও ${fmt(x.live,0)} টি মুরগি অবশিষ্ট আছে। সব মুরগি বিক্রি / গিফট / নিজের খাওয়া হিসেবে এন্ট্রি না হওয়া পর্যন্ত ব্যাচ ক্লোজ হবে না।</div>`:"")+(x.live>0?"":warns.length?`<div class="warnbox">${warns.map(w=>"⚠️ "+w).join("<br>")}<div style="opacity:.8;margin-top:4px">চাইলে তবুও ক্লোজ করতে পারেন।</div></div>`:`<div class="okbox">✅ সব ঠিক আছে — সব মুরগির হিসাব ও টাকা মিলেছে</div>`)
-  +`<div class="mfields" style="margin-top:12px"><label>ক্লোজের তারিখ<input id="closeDate" type="date" value="${todayISO()}"></label><label class="wide">নোট (ঐচ্ছিক)<input id="closeNote" placeholder="যেমন: সব মুরগি বিক্রি শেষ"></label></div>`
+  +`<div class="mfields" style="margin-top:12px"><label>ক্লোজের তারিখ<input id="closeDate" type="date" value="${state.lockedEnd||todayISO()}"${state.lockedEnd?" readonly":""}></label><label class="wide">নোট (ঐচ্ছিক)<input id="closeNote" placeholder="যেমন: সব মুরগি বিক্রি শেষ"></label></div>`
   +`<div style="font-size:11.5px;color:#7a9aaa;margin-top:10px;line-height:1.6">ℹ️ ক্লোজ করলে ব্যাচটি "সম্পন্ন" হবে। সব তথ্য ও রিপোর্ট সংরক্ষিত থাকবে, ডিলিট হবে না। পরে চাইলে "আবার চালু" করা যাবে। এরপর "➕ নতুন ব্যাচ" দিয়ে নতুন ব্যাচ শুরু করুন।</div>`;
  document.getElementById("closeConfirmBtn").style.display=x.live>0?"none":"";
  closeModal.classList.add("show");
@@ -1028,7 +1085,8 @@ function confirmClose(){
  if(state.status==="closed"){hideClose();return}
  if(closeStats().live>0){showToast("❌ সব মুরগি বিক্রি না হলে ব্যাচ ক্লোজ করা যাবে না");return}
  state.status="closed";
- state.closedAt=document.getElementById("closeDate").value||todayISO();
+ if(!state.lockedEnd)state.lockedEnd=document.getElementById("closeDate").value||todayISO();
+ state.closedAt=state.lockedEnd;
  state.closeNote=document.getElementById("closeNote").value.trim();
  save();hideClose();render();window.scrollTo(0,0);showToast("✅ ব্যাচ ক্লোজ হয়েছে");
 }
@@ -1054,7 +1112,7 @@ function openNameModal(kind,id,title,val){
 function renameBatch(id){let b=store.batches.find(x=>x.id===id);if(!b)return;openNameModal("batchName",id,"✏️ ব্যাচের নাম বদলান",b.name)}
 function editSchema(kind,type,i){
  let T=["date","তারিখ","date"];
- if(configs[kind]){let v=configs[kind];return{title:v[0],arr:state[kind],fields:[T,["name",v[1],"text",kind==="feed"?"feedNames":""],["qty",v[2],"number"],["rate","দর","number"]]}}
+ if(configs[kind]){let v=configs[kind];let fl=[T,["name",v[1],"text",kind==="feed"?"feedNames":""],["qty",v[2],"number"],["rate","দর","number"]];if(kind==="medicine")fl.push(["_medgroup","গ্রুপ (শ্রেণি)","medgroup"]);return{title:v[0],arr:state[kind],fields:fl}}
  if(kind==="dailyFeed")return{title:"দৈনিক খাবার",arr:state.dailyFeed,fields:[T,["name","ফিডের নাম","text","feedNames"],["bags","বস্তা (সংখ্যা)","number"],["loose","আলাদা কেজি","number"],["bagKg","প্রতি বস্তায় কত কেজি","number"],["note","নোট","text"]]};
  if(kind==="deaths")return{title:"মৃত বাচ্চা",arr:state.deaths,fields:[T,["qty","মৃত পরিমাণ","number"],["reason","কারণ","text"],["action","কী ব্যবস্থা নেওয়া হয়েছে","text"]]};
  if(kind==="workers")return{title:"কর্মচারী",arr:state.workers,fields:[T,["amount","কত টাকা নিলো","number"],["note","মন্তব্য","text"]]};
@@ -1093,6 +1151,7 @@ function openEdit(kind,i,type){
  editBody.innerHTML=sc.fields.map(f=>{
   let val=f[2]==="pallas"?(rec.pallas||[]).map(p=>p.qty+", "+p.weight).join("\n"):dotGet(rec,f[0]);
   let wide=(f[2]==="textarea"||f[2]==="pallas")?" wide":"";
+  if(f[2]==="medgroup"){let cur=medInfo(rec.name||"").g;return `<label class="wide">${f[1]}<select data-k="_medgroup" data-t="medgroup">${Object.keys(MED_GROUPS).map(k=>`<option value="${k}"${k===cur?" selected":""}>${MED_GROUPS[k]}</option>`).join("")}</select></label>`}
   if(f[2]==="select")return `<label>${f[1]}<select data-k="${f[0]}" data-t="select">${["গিফট","নিজের খাওয়া"].map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("")}</select></label>`;
   let inp=(f[2]==="textarea"||f[2]==="pallas")
    ?`<textarea data-k="${f[0]}" data-t="${f[2]}" rows="${f[2]==="pallas"?5:4}">${esc(val)}</textarea>`
@@ -1132,6 +1191,7 @@ function saveEdit(){
  let els=editBody.querySelectorAll("[data-k]");
  for(let el of els){
   let k=el.dataset.k,t=el.dataset.t;
+  if(t==="medgroup"){window._medG=el.value;continue}
   if(t==="number")vals[k]=+el.value||0;
   else if(t==="pallas"){
    pallas=[];
@@ -1151,6 +1211,7 @@ function saveEdit(){
  if(e.kind==="gift")rec.qty=Math.round(+rec.qty||0);
  if(pallas){rec.pallas=pallas;rec.qty=pallas.reduce((s,p)=>s+p.qty,0);rec.weight=+pallas.reduce((s,p)=>s+p.weight,0).toFixed(3);}
  if(e.kind==="deaths")state.dead=deathTotal();
+ if(e.kind==="medicine"&&window._medG){let nm=medNorm(rec.name);if(nm){state.medGroups=state.medGroups||{};let au=medInfo(rec.name,true).g;if(window._medG===au)delete state.medGroups[nm];else state.medGroups[nm]=window._medG}}window._medG=undefined;
  save();render();renderTempPallas();closeEdit();showToast("✅ পরিবর্তন সংরক্ষণ হয়েছে");
 }
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){closeEdit();closeSummary();hideClose();closeInfo()}});
@@ -1345,6 +1406,23 @@ function addDailyFeed(){
  v("dfName").value="";syncChips("dfName");v("dfBags").value="";v("dfLoose").value="";v("dfKg").value="";v("dfKgH").textContent="";v("dfNote").value="";dfLive();
  save();render();showToast(merged?"✅ এই তারিখের আগের এন্ট্রির সাথে যোগ হয়েছে — মোট "+fmt(dfKg(ex))+" কেজি":"✅ দৈনিক খাবারের হিসাব সংরক্ষণ হয়েছে");
 }
+function dfBk(){return +state.feedBagKg>0?+state.feedBagKg:50}
+function dfStock(fed){
+ let box=document.getElementById("dfStockBox");
+ if(!box){let c=document.getElementById("dfCards");if(!c)return;c.insertAdjacentHTML("afterend",'<div id="dfStockBox" class="fd-sum"></div>');box=document.getElementById("dfStockBox")}
+ let bk=dfBk(),buy={};
+ (state.feed||[]).forEach(r=>{let n=(r.name||"").trim()||"নাম নেই";buy[n]=(buy[n]||0)+(+r.qty||0)*bk});
+ let names=[...new Set([...Object.keys(buy),...Object.keys(fed)])];
+ if(!names.length){box.style.display="none";box.innerHTML="";return}
+ box.style.display="";
+ let cell=kg=>'<b>'+fmt(kg)+' কেজি</b><small>'+fmt(kg/bk,1)+' বস্তা</small>';
+ let tb=0,tf=0;
+ let row=(n,b,f,tot)=>{let r=b-f;return '<div class="fd-r'+(tot?' fd-tot':'')+'"><div class="fd-rn">'+(tot?'মোট':esc(n))+'</div><div class="fd-c"><span>কেনা</span>'+cell(b)+'</div><div class="fd-c"><span>খাওয়ানো</span>'+cell(f)+'</div><div class="fd-c '+(r<0?"fd-neg":"fd-pos")+'"><span>বাকি</span>'+(r<0?'<b>−'+fmt(-r)+' কেজি</b><small>'+fmt(-r/bk,1)+' বস্তা কম</small>':cell(r))+'</div></div>'};
+ let rows=names.map(n=>{let b=buy[n]||0,f=fed[n]||0;tb+=b;tf+=f;return row(n,b,f)}).join("");
+ let tr=tb-tf;
+ box.innerHTML='<div class="fd-h">🌾 ফিড কেনা − খাওয়ানো = বাকি</div>'+rows+(names.length>1?row("",tb,tf,true):"")+
+  '<div class="fd-n">কেনা ফিড "ফিড হিসাব" পেজ থেকে, প্রতি বস্তা '+fmt(bk)+' কেজি ধরে।'+(tr<0?' ⚠️ বাকি মাইনাস মানে কেনার চেয়ে বেশি খাওয়ানো লেখা হয়েছে — কেনা বা নাম মিলিয়ে দেখুন।':'')+'</div>';
+}
 function renderDailyFeed(){
  let tb=document.getElementById("dfTable");if(!tb)return;
  dfDedupe();
@@ -1355,9 +1433,10 @@ function renderDailyFeed(){
  let dates=[...new Set(a.map(r=>r.date).filter(Boolean))];
  let perBird=a.reduce((s,r)=>{let al=aliveOn(r.date);return s+(al?dfKg(r)*1000/al:0)},0);
  let byName={};a.forEach(r=>{let n=(r.name||"").trim()||"নাম নেই";byName[n]=(byName[n]||0)+dfKg(r)});
- let cards=[["🍽️","মোট খাওয়ানো",fmt(tot)+" কেজি","#3ddc84"],["📅","আজকের খাবার",fmt(todayKg)+" কেজি"],["📊","গড় প্রতিদিন",dates.length?fmt(tot/dates.length)+" কেজি":"—"],["🐔","প্রতি মুরগি মোট",perBird>=1000?fmt(perBird/1000)+" কেজি":fmt(perBird,1)+" গ্রাম"],["🗓️","হিসাবের দিন",dates.length+" দিন"],["🕒","শেষ এন্ট্রি",lastDate(a)]];
- Object.keys(byName).forEach(n=>cards.push(["🌾",esc(n),fmt(byName[n])+" কেজি","#fbbf24"]));
+ let cards=[["🍽️","মোট খাওয়ানো",fmt(tot)+" কেজি • "+fmt(tot/dfBk(),1)+" বস্তা","#3ddc84"],["📅","আজকের খাবার",fmt(todayKg)+" কেজি"],["📊","গড় প্রতিদিন",dates.length?fmt(tot/dates.length)+" কেজি":"—"],["🐔","প্রতি মুরগি মোট",perBird>=1000?fmt(perBird/1000)+" কেজি":fmt(perBird,1)+" গ্রাম"],["🗓️","হিসাবের দিন",dates.length+" দিন"],["🕒","শেষ এন্ট্রি",lastDate(a)]];
+ Object.keys(byName).forEach(n=>cards.push(["🌾",esc(n),fmt(byName[n])+" কেজি • "+fmt(byName[n]/dfBk(),1)+" বস্তা","#fbbf24"]));
  document.getElementById("dfCards").innerHTML=cards.map(cardHtml).join("");
+ try{dfStock(byName)}catch(e){console.error(e)}
  let rows=a.map((r,i)=>({r:r,i:i})).sort((x,y)=>(y.r.date||"").localeCompare(x.r.date||"")||y.i-x.i);
  tb.innerHTML=rows.length?rows.map(o=>{let r=o.r,i=o.i,kg=dfKg(r),ag=ageOn(r.date),al=aliveOn(r.date);
   return `<tr><td>${r.date||"—"}</td><td>${ag===null?"—":ag+" দিন"}</td><td>${esc(r.name)||"—"}</td><td>${r.bags?fmt(r.bags,0)+" বস্তা":"—"}</td><td>${fmt(r.loose)} কেজি</td><td style="color:#3ddc84;font-weight:700">${fmt(kg)} কেজি</td><td>${al?fmt(kg*1000/al,1)+" গ্রাম":"—"}</td><td>${esc(r.note)}</td><td style="white-space:nowrap"><button class="edt" onclick="openEdit('dailyFeed',${i})">✏️</button><button class="del" onclick="del('dailyFeed',${i})">মুছুন</button></td></tr>`}).join(""):`<tr><td colspan="9" class="empty">এখনও কোনো দৈনিক খাবারের হিসাব যোগ করা হয়নি</td></tr>`;
@@ -1395,14 +1474,6 @@ function openAvgWeight(){
  document.getElementById("infoBody").innerHTML=`<div style="font-size:12px;color:#7a9aaa;margin-bottom:8px">পাইকারি, খুচরা, গিফট ও বাসায় খাওয়া — সব মুরগি মিলিয়ে গড়</div><div class="pgsum">${top.map(cardHtml).join("")}</div><div class="wrap summary-card" style="margin-top:10px"><table><thead><tr><th>ধরন</th><th>মুরগি</th><th>ওজন</th><th>গড়/মুরগি</th></tr></thead><tbody>${tr}</tbody></table></div>`+(live>0?`<div class="warnbox">🐔 খামারে এখনও ${fmt(live,0)} টি মুরগি আছে — এগুলো এই হিসাবে ধরা হয়নি (বিক্রি/গিফট হলে যোগ হবে)।</div>`:"");
  document.getElementById("infoModal").classList.add("show");
 }
-function openFCR(){
- document.getElementById("infoTitle").textContent="🎯 FCR — "+state.name;
- document.getElementById("infoBody").innerHTML=`<div style="font-size:12px;color:#7a9aaa;margin-bottom:8px">FCR = মোট খাওয়ানো ফিড (কেজি) ÷ মোট মুরগির ওজন (কেজি)। যত কম, তত ভালো। টার্গেট FCR বদলে ফিড অনুযায়ী কত ওজন দরকার দেখুন।</div>
- <div class="mfields"><label>টার্গেট FCR<input id="fcrTarget" type="number" min="0" step=".01" inputmode="decimal" value="${+state.targetFCR||1.6}" oninput="fcrCalc()"></label><label>খামারের বর্তমান মুরগির আনুমানিক গড় ওজন (কেজি)<input id="fcrLiveAvg" type="number" min="0" step=".01" inputmode="decimal" value="${+state.liveAvgWt||""}" placeholder="যেমন: 1.2" oninput="fcrCalc()"></label></div>
- <div id="fcrOut" style="margin-top:12px"></div>`;
- fcrCalc();
- document.getElementById("infoModal").classList.add("show");
-}
 function fcrCalc(){
  let t=document.getElementById("fcrTarget"),l=document.getElementById("fcrLiveAvg"),out=document.getElementById("fcrOut");if(!t||!out)return;
  state.targetFCR=+t.value||0;state.liveAvgWt=+l.value||0;save();
@@ -1419,7 +1490,7 @@ function fcrCalc(){
  }
  out.innerHTML=h;
 }
-function closeInfo(){let m=document.getElementById("infoModal");if(m)m.classList.remove("show");renderFcrCards()}
+function closeInfo(){let m=document.getElementById("infoModal");if(m){m.classList.remove("show");m.classList.remove("full")}renderFcrCards()}
 
 // ══════ শিরোনাম পুরো লাইন জুড়ে ══════
 function fitTitle(){
@@ -1616,6 +1687,7 @@ function renderWeights(){
   let a=ageOn(r.date),avg=(+r.total/+r.n)*1000,sg=a!==null?stdAt(a):0,df=sg?(avg/sg-1)*100:null;
   return '<tr><td>'+esc(r.date)+'</td><td>'+(a!==null?bn(a)+" দিন":"—")+'</td><td>'+bn(r.n)+' টি</td><td>'+fb(avg,0)+' গ্রাম</td><td>'+(df===null?"—":(df>=0?"+":"−")+fb(Math.abs(df),1)+"%")+'</td><td><button class="del" onclick="del(\'weights\','+i+')">মুছুন</button></td></tr>';
  });
+ rows.reverse();
  tb.innerHTML=rows.length?rows.join(""):'<tr><td colspan="6" class="empty">এখনও কোনো নমুনা নেই</td></tr>';
  let st=$a("anStd");
  if(st&&!st.contains(document.activeElement)){let o=stdW();st.innerHTML=STD_DAYS.map(d=>'<label>দিন '+bn(d)+'<input type="number" min="1" inputmode="numeric" value="'+o[d]+'" onchange="anSaveStd('+d+',this.value)"></label>').join("")}
@@ -2029,9 +2101,6 @@ function renderDashPerBird(){
 }
 window.openGraphs=function(){let m=$a("grModal");if(!m)return;try{renderDashRings()}catch(e){console.error(e)}m.classList.add("show");let b=$a("grBody");if(b)b.scrollTop=0};
 window.closeGraphs=function(){let m=$a("grModal");if(m)m.classList.remove("show")};
-window.openFeedPrice=function(){let m=$a("fpModal"),i=$a("fpInput");if(!m)return;i.value=+state.feedKgPrice||"";m.classList.add("show");setTimeout(()=>i.focus(),80)};
-window.closeFeedPrice=function(){let m=$a("fpModal");if(m)m.classList.remove("show")};
-window.saveFeedPrice=function(){let v=+$a("fpInput").value;state.feedKgPrice=v>0?v:0;state.projFeedRate=state.feedKgPrice;save();closeFeedPrice();try{renderDashPerBird();renderAnalysis()}catch(e){console.error(e)};showToast("✅ ফিডের দাম সেভ হয়েছে")};
 
 // ── লাভ ক্ষতি সারাংশ (ড্যাশবোর্ড) ──
 function lcCalc(){
@@ -2057,17 +2126,14 @@ function renderLcTiles(){
  let c=lcCalc(),set=(i,v,s)=>{let x=$a("lcV"+i);if(!x)return;x.textContent=v;$a("lcS"+i).textContent=s};
  let pb=perBirdCalc(),dp=c.price>0?"বিক্রির দর ৳"+fe(c.price)+"/কেজি":"দর দিতে চাপুন",cur=c.harv+c.live*c.w0;
  let nm=(need)=>{let d=cur-need;return "এখন আছে "+fe(cur)+" কেজি • "+(d>=0?"পর্যাপ্ত ✅":"আরও "+fe(-d)+" কেজি লাগবে")};
- set(6,c.price>0?fe(pb.all/c.price)+" কেজি":"—",c.price>0?nm(pb.all/c.price):dp);
- set(1,c.price>0?fe(c.need)+" কেজি":"—",c.price>0?nm(c.need):dp);
+ {let tw=cur,ok=tw>0,pr=c.price;
+  let sub=(cost)=>(pr>0&&cost>0)?"কত কেজি লাগবে: "+fe(cost/pr)+" কেজি (দর ৳"+fe(pr)+")":"বিশ্লেষণ পাতায় মুরগির দর দিন";
+  set(6,ok&&pb.all>0?"৳"+fe(pb.all/tw,2)+"/কেজি":"—",sub(pb.all));
+  set(1,ok&&c.cost>0?"৳"+fe(c.cost/tw,2)+"/কেজি":"—",sub(c.cost))}
  {let rows=[[7,pb.alive>0?pb.all/pb.alive:null],[8,c.alive>0?c.cost/c.alive:null]];
   rows.forEach(([n,cp])=>{let t=$a("lcT"+n),ok=c.price>0&&cp!==null&&cp>0;
    if(ok){let need=cp/c.price;set(n,fe(need,2)+" কেজি","৳"+fe(cp,2)+" ÷ ৳"+fe(c.price)+" • এখন গড় "+fe(c.w0,2)+" কেজি");if(t){t.classList.remove("m-red","m-green");t.classList.add(c.w0>=need?"m-green":"m-red")}}
    else set(n,"—",c.price>0?"বাচ্চার তথ্য দিন":"দর দিতে চাপুন")})}
- let tk=cur,be=tk>0?c.cost/tk:0;
- set(4,be>0?"৳"+fe(be)+"/কেজি":"—",be>0?"এর নিচে বিক্রি করলে লোকসান":"ওজনের তথ্য নেই");
- let r5=lcP5(c),t5=$a("lcT5");
- set(5,r5?(r5.net>=0?"লাভ ৳":"ক্ষতি ৳")+fe(Math.abs(r5.net)):"—",r5?"প্রতি কেজি ৳"+fe(c.price)+" ধরে":"দর দিতে চাপুন");
- if(t5){t5.classList.remove("m-red","m-green");if(r5)t5.classList.add(r5.net>=0?"m-green":"m-red")}
  let k4=$a("kCostPerKg");if(k4)k4.textContent=c.alive>0?"৳"+fe(c.cost/c.alive,2):"—";
 }
 function lcP5(c,p){
@@ -2081,15 +2147,19 @@ function lcBody(){
  let k=window._lcK,c=lcCalc(),h="",W=en(c.w0src),
  inP='<label class="lc-in">বিক্রির দর (৳ প্রতি কেজি)<input id="lcPrice" type="number" min="0" step=".01" inputmode="decimal" placeholder="যেমন: 160" value="'+(c.price||"")+'" oninput="lcSet()"></label>',
  ex=t=>'<div class="lc-ex">'+t+'</div>',cur=c.harv+c.live*c.w0;
- if(k===1){
-  let diff=cur-c.need;
-  h=ex("মুরগি বিক্রি করে মোট খরচ ফেরত পেতে সব মিলিয়ে কত কেজি মুরগি বিক্রি করতে হবে। ফিড ধরা হয়েছে <b>যত কিনেছেন</b> তত।")+inP+'<label class="lc-in">খামারের মুরগির গড় ওজন (কেজি)<input id="lcAw" type="number" min="0" step=".01" inputmode="decimal" value="'+(Math.round(c.w0*100)/100)+'" oninput="lcSet()"></label>'+'<div id="lcRes">'+(c.price>0?
-   lcRow("এ পর্যন্ত মোট খরচ",lcM(c.cost))+lcRow("বিক্রির দর","৳"+fe(c.price,2)+" প্রতি কেজি")+
-   '<div class="lc-big"><span>খরচ ফেরত পেতে মোট বিক্রি করতে হবে</span><b>'+fe(c.need)+' কেজি</b></div>'+
-   lcRow("প্রতি মুরগিতে (বিক্রি সহ মোট "+fe(c.alive)+" টি)",c.alive>0?fe(c.need/c.alive,2)+" কেজি":"—")+lcRow("এখন মোট ওজন (বিক্রি হয়েছে + খামারে আছে)",fe(cur)+" কেজি")+
-   '<div class="lc-v '+(diff>=0?'ok':'no')+'">'+(diff>=0?'✅ ওজন পর্যাপ্ত, এখনই খরচ উঠে যাবে। বাড়তি '+fe(diff)+' কেজি':'⏳ খরচ উঠতে আরও '+fe(-diff)+' কেজি ওজন লাগবে')+'</div>'+
-   '<div class="lc-n">এখনকার ওজন = বিক্রি হয়েছে '+fe(c.harv)+' কেজি + খামারের '+fe(c.live)+' টি × '+fe(c.w0,2)+' কেজি (গড় ওজন উপরের ঘরের)</div>'
-   :'<div class="hint">উপরে বিক্রির দর লিখুন</div>')+'</div>';
+ if(k===1||k===6){
+  let pb=perBirdCalc(),isF=k===6,cost=isF?pb.all:c.cost,tw=cur,pk=tw>0?cost/tw:0,boughtKg=sumOf(state.feed,r=>r.qty)*bagKg();
+  h=ex(isF?"১ কেজি মুরগি তৈরিতে কত টাকা খরচ হয়েছে। ফিড ধরা হয়েছে <b>শুধু যত কেজি খাইয়েছেন</b> তত, সঙ্গে বাচ্চা ও অন্য সব খরচ।":"১ কেজি মুরগি তৈরিতে কত টাকা খরচ হয়েছে। ফিড ধরা হয়েছে <b>যত কিনেছেন সব</b>, সঙ্গে বাচ্চা ও অন্য সব খরচ।")+'<div id="lcRes">'+(pk>0?
+   lcRow("বাচ্চা কেনা",lcM(pb.chickCost))+lcRow("ফিড বাদে অন্য সব খরচ",lcM(pb.other))+
+   (isF?lcRow("ফিড: "+fe(pb.kg)+" কেজি খাইয়েছেন × ৳"+fe(pb.price,2),lcM(pb.feedCost)):lcRow("কেনা সব ফিড"+(boughtKg>0?" ("+fe(boughtKg)+" কেজি)":""),lcM(total("feed"))))+
+   lcRow("মোট খরচ",lcM(cost))+
+   lcRow("বিক্রি হয়েছে",fe(c.harv)+" কেজি")+lcRow("খামারে আছে ("+fe(c.live)+" টি × "+fe(c.w0,2)+" কেজি)",fe(c.live*c.w0)+" কেজি")+lcRow("মোট ওজন",fe(tw)+" কেজি")+
+   '<div class="lc-big"><span>প্রতি কেজি মুরগিতে খরচ</span><b>৳'+fe(pk,2)+'</b></div>'+
+   (c.price>0?'<div class="lc-big"><span>খরচ উঠতে মোট বিক্রি করতে হবে ('+(isF?'৳'+fe(pb.all):'৳'+fe(c.cost))+' ÷ ৳'+fe(c.price)+')</span><b>'+fe(cost/c.price)+' কেজি</b></div>'+
+    '<div class="lc-v '+(tw>=cost/c.price?'ok':'no')+'">'+(tw>=cost/c.price?'✅ মোট ওজন ('+fe(tw)+' কেজি) যথেষ্ট, বাড়তি '+fe(tw-cost/c.price)+' কেজি':'⏳ আরও '+fe(cost/c.price-tw)+' কেজি ওজন লাগবে (এখন '+fe(tw)+' কেজি)')+'</div>'
+   :'<div class="hint">মুরগির দর দিলে কত কেজি লাগবে দেখাবে — বিশ্লেষণ পাতায় দর লিখুন</div>')+
+   (isF?'<div class="lc-n">ফিডের দর ৳'+fe(pb.price,2)+' প্রতি কেজি'+(pb.auto?" (কেনা ফিডের গড়)":"")+' — বিশ্লেষণ পাতার ফিড দর থেকে নেওয়া। ওজন ধরা হয়েছে: '+W+'</div>':'<div class="lc-n">ওজন ধরা হয়েছে: '+W+'</div>')
+   :'<div class="hint">ওজনের তথ্য নেই — বিক্রি বা ওজন নমুনা দিন</div>')+'</div>';
  }else if(k===4){
   let tk=cur,be=tk>0?c.cost/tk:0;
   h=ex("মুরগির যত ওজন আছে সব এই দরে বিক্রি করলে ঠিক খরচ উঠবে — এর কম দরে বিক্রি করলে ক্ষতি, বেশি দরে বিক্রি করলে লাভ।")+'<div id="lcRes">'+(be>0?
@@ -2117,22 +2187,12 @@ function lcBody(){
    '<div class="lc-v '+(d>=0?'ok':'no')+'">'+(d>=0?'✅ গড় ওজন পৌঁছে গেছে, বাড়তি '+fe(d,2)+' কেজি':'⏳ প্রতি মুরগি আরও '+fe(-d,2)+' কেজি বাড়তে হবে')+'</div>'+
    '<div class="lc-n">ভাগ: ৳'+fe(cp,2)+' ÷ ৳'+fe(c.price,2)+' = '+fe(need,2)+' কেজি। দর বদলালে সাথে সাথে বদলে যায়।</div>'
    :'<div class="hint">'+(c.price>0?'আগে বাচ্চার তথ্য দিন':'উপরে বিক্রির দর লিখুন')+'</div>')+'</div>';
- }else if(k===6){
-  let pb=perBirdCalc(),fpv=Math.round(pb.price*100)/100,need=c.price>0?pb.all/c.price:0,diff=cur-need;
-  h=ex("মুরগি বিক্রি করে খরচ ফেরত পেতে কত কেজি বিক্রি করতে হবে ও এখন কত আছে। ফিড ধরা হয়েছে <b>শুধু যত কেজি খাইয়েছেন</b> তার দাম, গোডাউনে বাকি ফিড ধরা হয়নি।")+inP+'<label class="lc-in">ফিডের দাম (৳ প্রতি কেজি)'+(pb.auto?' <small>(কেনা থেকে হিসাব)</small>':'')+'<input id="lcFp" type="number" min="0" step=".01" inputmode="decimal" value="'+(fpv||"")+'" oninput="lcSet()"></label><label class="lc-in">খামারের মুরগির গড় ওজন (কেজি)<input id="lcAw" type="number" min="0" step=".01" inputmode="decimal" value="'+(Math.round(c.w0*100)/100)+'" oninput="lcSet()"></label><div id="lcRes">'+
-   lcRow("বাচ্চা কেনা",lcM(pb.chickCost))+lcRow("ফিড বাদে অন্য সব খরচ",lcM(pb.other))+
-   lcRow("ফিড: "+fe(pb.kg)+" কেজি খাইয়েছেন × ৳"+fe(pb.price,2),lcM(pb.feedCost))+lcRow("মোট খরচ",lcM(pb.all))+
-   (c.price>0?'<div class="lc-big"><span>খরচ ফেরত পেতে মোট বিক্রি করতে হবে</span><b>'+fe(need)+' কেজি</b></div>'+
-   lcRow("প্রতি মুরগিতে (বিক্রি সহ মোট "+fe(pb.alive)+" টি)",pb.alive>0?fe(need/pb.alive,2)+" কেজি":"—")+
-   lcRow("এখন মোট ওজন (বিক্রি হয়েছে + খামারে আছে)",fe(cur)+" কেজি")+
-   '<div class="lc-v '+(diff>=0?'ok':'no')+'">'+(diff>=0?'✅ ওজন পর্যাপ্ত, বাড়তি '+fe(diff)+' কেজি':'⏳ আরও '+fe(-diff)+' কেজি ওজন লাগবে')+'</div>'
-   :'<div class="hint">উপরে বিক্রির দর লিখুন</div>')+'</div>';
  }else h='';
  return h;
 }
 window.openLc=function(k){
  window._lcK=k;let m=$a("lcModal");if(!m)return;
- $a("lcTitle").textContent=({1:"⚖️ ওজন: দরকার বনাম এখন — কেনা ফিডে",6:"⚖️ ওজন: দরকার বনাম এখন — খাওয়ানো ফিডে",4:"🏷️ ন্যূনতম গড় দর (সব মুরগি)",5:"📊 এই দরে বিক্রি করলে লাভ/ক্ষতি",7:"🐔 প্রতি মুরগি কত কেজি লাগবে — খাওয়ানো ফিডে খরচ",8:"🐔 প্রতি মুরগি কত কেজি লাগবে — সব ফিড + সব খরচ"})[k];
+ $a("lcTitle").textContent=({1:"🎯 প্রতি কেজিতে খরচ — কেনা সব ফিড + সব খরচ",6:"🌾 প্রতি কেজিতে খরচ — খাওয়ানো ফিড + সব খরচ",4:"🏷️ ন্যূনতম গড় দর (সব মুরগি)",5:"📊 এই দরে বিক্রি করলে লাভ/ক্ষতি",7:"🐔 প্রতি মুরগি কত কেজি লাগবে — খাওয়ানো ফিডে খরচ",8:"🐔 প্রতি মুরগি কত কেজি লাগবে — সব ফিড + সব খরচ"})[k];
  $a("lcBody").innerHTML=lcBody();m.classList.add("show");
 };
 window.closeLc=function(){let m=$a("lcModal");if(m)m.classList.remove("show");try{render()}catch(e){console.error(e)}};
@@ -2280,7 +2340,7 @@ function bc(b){
  let harv=S(b.sales,r=>r.weight)+S(os.chicken,r=>r.qty)+S(b.gifts,r=>r.weight);
  let live=Math.max(0,chicks-dead-outQ),closed=b.status==="closed";
  let feedKg=S(b.dailyFeed,dfKg),tw=harv+(closed?0:live*(+b.liveAvgWt||0));
- let end=closed&&b.closedAt?b.closedAt:todayISO(),dur=null;
+ let end=closed&&b.closedAt?b.closedAt:(b.lockedEnd||todayISO()),dur=null;
  if(b.startDate){dur=Math.max(0,Math.round((new Date(end+"T00:00:00")-new Date(b.startDate+"T00:00:00"))/86400000))}
  let alive=chicks-dead;
  return{b:b,closed:closed,chicks:chicks,dead:dead,dur:dur,
@@ -2500,7 +2560,7 @@ window.renderFarmDoc=function(){
   '<div class="fdoc-n">বয়স '+bn(r.age)+' দিন • রোস জাত, সিপি ফিডের স্ট্যান্ডার্ড ধরে হিসাব। এটা আগাম ইশারা, নিশ্চিত রোগ নির্ণয় নয়। ২৪ ঘণ্টায় না কমলে ডাক্তার দেখান।</div></div>';
 };
 {const _r=window.render;window.render=function(){let r=_r.apply(this,arguments);try{renderFarmDoc()}catch(e){console.error(e)}return r}}
-window.APP_VERSION="v53";
+window.APP_VERSION="v74";
 (function(){const d=document.getElementById("dashboard");if(d&&!document.getElementById("appVer")){const e=document.createElement("div");e.id="appVer";e.style.cssText="text-align:center;font-size:11px;color:#6f8794;margin:22px 0 8px";e.innerHTML='নাজমুল পোল্ট্রি ফার্ম • সংস্করণ '+window.APP_VERSION+'<br><button type="button" id="appUpd" style="margin-top:8px;border:1px solid #ffffff30;background:#ffffff10;color:#cfe9dc;border-radius:10px;padding:7px 14px;font:inherit;font-size:12px;cursor:pointer">🔄 নতুন সংস্করণ লোড করুন (ডেটা মুছবে না)</button>';d.appendChild(e);
  document.getElementById("appUpd").onclick=async function(){try{this.textContent="⏳ আপডেট হচ্ছে...";if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(_){}location.reload()}}})();
 /* কোনো কোড-ত্রুটি হলে আর চুপচাপ ব্যর্থ নয় — পর্দায় দেখাবে */
@@ -3000,4 +3060,137 @@ window.render=function(){const r=_rHW.apply(this,arguments);try{heroW()}catch(e)
 try{heroW()}catch(e){}
 window.renderAnExtra=renderAnExtra;
 try{renderAnExtra()}catch(e){console.error(e)}
+})();
+
+/* ── ড্যাশবোর্ডে নামের নিচে: অবশিষ্ট মুরগি ও মোট বিক্রির কেজি ── */
+(function(){
+ function upd(){
+  let el=document.getElementById("hhLine");if(!el)return;
+  let wh=0,rt=0;
+  (state.sales||[]).forEach(r=>{wh+=+r.weight||0});
+  ((state.otherSales&&state.otherSales.chicken)||[]).forEach(r=>{if(+r.pcs>0)rt+=+r.qty||0});
+  let live=livePcs();
+  el.innerHTML=`<span>🐔 অবশিষ্ট <b>${fmt(live,0)}</b> টি</span><i>•</i><span>⚖️ বিক্রি <b>${fmt(wh+rt)}</b> কেজি</span>`;
+ }
+ const r0=window.render;
+ window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){}return x};
+ window.addEventListener("load",()=>{try{upd()}catch(e){}});
+})();
+
+/* ── মেডিসিনের গ্রুপ ও জেনেরিক ── */
+const MED_GROUPS={anti:"🦠 অ্যান্টিবায়োটিক",vit:"🍊 ভিটামিন ও মিনারেল",liver:"🫀 লিভার ও টনিক",cal:"🦴 ক্যালসিয়াম",pro:"🌿 প্রোবায়োটিক ও হজম",cocci:"🧪 কক্সিডিওসিস",worm:"🪱 কৃমিনাশক",elec:"💧 ইলেক্ট্রোলাইট ও গরমের",resp:"🫁 সর্দি ও শ্বাসকষ্ট",vac:"💉 ভ্যাকসিন",dis:"🧴 জীবাণুনাশক",water:"🚰 পানির pH ও অ্যাসিডিফায়ার",oth:"📦 অন্যান্য"};
+const MED_DB=[
+ ["anti",["অ্যামোক্সিসিলিন","অ্যামক্সিসিলিন","amoxicillin","amoxycillin"],"Amoxicillin"],
+ ["anti",["সিপ্রোফ্লক্সাসিন","সিপ্রো","ciprofloxacin"],"Ciprofloxacin"],
+ ["anti",["এনরোফ্লক্সাসিন","enrofloxacin"],"Enrofloxacin"],
+ ["anti",["নরফ্লক্সাসিন","norfloxacin"],"Norfloxacin"],
+ ["anti",["ডক্সিসাইক্লিন","ডক্সি","doxycycline"],"Doxycycline"],
+ ["anti",["অক্সিটেট্রাসাইক্লিন","oxytetracycline"],"Oxytetracycline"],
+ ["anti",["কোলিস্টিন","colistin"],"Colistin"],
+ ["anti",["টাইলোসিন","tylosin"],"Tylosin"],
+ ["anti",["জেন্টামাইসিন","gentamicin"],"Gentamicin"],
+ ["anti",["অ্যাজিথ্রোমাইসিন","azithromycin"],"Azithromycin"],
+ ["anti",["মেট্রোনিডাজল","মেট্রো","metronidazole","metronitazole","metronidazol","metroni"],"Metronidazole"],
+ ["pro",["টক্সিবাইন্ডিং","টক্সি বাইন্ডার","টক্সিন বাইন্ডার","toxibinding","toxibainding","toxibind","toxin bind","toxi bind","binder"],"টক্সিন বাইন্ডার (বিষ শোষক)"],
+ ["water",["=ph","পিএইচ","পি এইচ","acidifier","অ্যাসিডিফায়ার","ph down","ph balance","ph reducer","ph control"],"পানির pH ঠিক রাখার জন্য"],
+ ["anti",["এন্টিবায়োটিক","অ্যান্টিবায়োটিক","antibiotic"],""],
+ ["cocci",["অ্যাম্প্রোলিয়াম","amprolium"],"Amprolium"],
+ ["cocci",["টলট্রাজুরিল","toltrazuril"],"Toltrazuril"],
+ ["cocci",["সালফা","sulfa","sulpha"],"Sulfonamide"],
+ ["cocci",["কক্সি","cocci"],""],
+ ["worm",["অ্যালবেন্ডাজল","albendazole"],"Albendazole"],
+ ["worm",["লেভামিসোল","levamisole"],"Levamisole"],
+ ["worm",["ফেনবেন্ডাজল","fenbendazole"],"Fenbendazole"],
+ ["worm",["পাইপারাজিন","piperazine"],"Piperazine"],
+ ["worm",["কৃমি","dewormer","worm"],""],
+ ["resp",["ব্রমহেক্সিন","bromhexine"],"Bromhexine"],
+ ["resp",["সর্দি","শ্বাস","কাশি"],""],
+ ["vac",["ভ্যাকসিন","vaccine","রানিক্ষেত","গামবোরো","বিসিআরডিভি"],""],
+ ["cal",["ক্যালসিয়াম","calcium","ক্যাল"],"Calcium"],
+ ["liver",["সরবিটল","sorbitol"],"Sorbitol"],
+ ["liver",["সিলিমারিন","silymarin"],"Silymarin"],
+ ["liver",["লিভার","liver","টনিক","tonic"],""],
+ ["pro",["প্রোবায়োটিক","probiotic"],""],
+ ["pro",["এনজাইম","enzyme","হজম","টক্সিন বাইন্ডার","toxin"],""],
+ ["elec",["ইলেক্ট্রোলাইট","electrolyte","স্যালাইন","গ্লুকোজ","ইলেক্ট্রাল","গরম"],""],
+ ["vit",["এডি৩ই","ad3e","মাল্টিভিটামিন","বি-কমপ্লেক্স","ভিটামিন","vitamin","মিনারেল","mineral"],""],
+ ["dis",["জীবাণুনাশক","ডিসইনফেক্ট","ফরমালিন","পটাশ","আয়োডিন","ব্লিচিং","disinfect"],""]
+];
+function medNorm(n){return String(n||"").trim().toLowerCase().replace(/\s+/g," ")}
+function medInfo(name,noCustom){
+ let n=medNorm(name);if(!n)return null;
+ let cu=(state.medGroups||{})[n];
+ let hit=null;let toks=n.split(/[^a-z0-9\u0980-\u09ff]+/).filter(Boolean);for(const [g,ks,gen] of MED_DB){if(ks.some(k=>k[0]==='='?toks.includes(k.slice(1)):n.includes(k.toLowerCase()))){hit={g:g,gen:gen};break}}
+ if(!noCustom&&cu&&MED_GROUPS[cu])return{g:cu,gen:hit?hit.gen:"",custom:true};
+ return hit||{g:"oth",gen:""};
+}
+window.medSetGroup=function(name,g){state.medGroups=state.medGroups||{};let n=medNorm(name);if(g)state.medGroups[n]=g;else delete state.medGroups[n];save();render();medHint()};
+function medHint(){
+ let inp=document.getElementById("medicineName");if(!inp)return;
+ let box=document.getElementById("medGenHint");
+ if(!box){box=document.createElement("div");box.id="medGenHint";box.className="mg-hint";let f=inp.closest(".fields")||inp.parentNode;f.appendChild(box)}
+ let v=inp.value.trim();if(!v){box.style.display="none";return}
+ let i=medInfo(v);box.style.display="block";
+ let opts=Object.keys(MED_GROUPS).map(k=>`<option value="${k}"${k===i.g?" selected":""}>${MED_GROUPS[k]}</option>`).join("");
+ box.innerHTML=`<span class="mg-chip">${MED_GROUPS[i.g]}</span>`+(i.gen?` <span class="mg-gen">জেনেরিক: <b>${esc(i.gen)}</b></span>`:"")+(i.g==="oth"?` <span class="mg-q">চিনতে পারিনি — গ্রুপ বেছে নিন:</span>`:"")+`<select class="mg-sel" onchange="medSetGroup(document.getElementById('medicineName').value,this.value)">${opts}</select>`;
+}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="medicineName")medHint()});
+
+/* ── মেডিসিন (খরচ) পেজের সামারি ── */
+(function(){
+ function upd(){
+  let pg=document.getElementById("medicine");if(!pg)return;
+  let box=document.getElementById("medCostSum");
+  if(!box){let s=pg.querySelector(".section");if(!s)return;box=document.createElement("div");box.id="medCostSum";s.parentNode.insertBefore(box,s)}
+  let a=state.medicine||[];
+  if(!a.length){box.innerHTML="";return}
+  let by={},tot=0,qtyAll=0,last="";
+  a.forEach(r=>{let k=String(r.name||"নাম নেই").trim(),q=+r.qty||0,c=q*(+r.rate||0);let o=by[k]=by[k]||{n:k,q:0,c:0,t:0};o.q+=q;o.c+=c;o.t++;tot+=c;qtyAll+=q;if(r.date&&r.date>last)last=r.date});
+  let list=Object.values(by).sort((x,y)=>y.c-x.c);
+  let gb={};list.forEach(o=>{o.g=medInfo(o.n).g;let q=gb[o.g]=gb[o.g]||{c:0,n:0};q.c+=o.c;q.n++});
+  let glist=Object.keys(gb).sort((x,y)=>gb[y].c-gb[x].c);
+  let avg=(+state.chicks||0)>0?tot/(+state.chicks):0;
+  box.innerHTML='<div class="ms-sum mc-sum"><div class="ms-sh2"><b>📋 মেডিসিন সামারি</b><span>শেষ কেনা: '+esc(last||"—")+'</span></div>'+
+   '<div class="ms-sg mc-g"><div><b style="color:#fbbf24">'+money(tot)+'</b><small>মোট খরচ</small></div><div><b>'+list.length+'</b><small>আলাদা ওষুধ</small></div><div><b>'+a.length+'</b><small>কেনার সংখ্যা</small></div><div><b>'+(avg?money(Math.round(avg*100)/100):"—")+'</b><small>প্রতি মুরগি</small></div></div>'+
+   '<div class="mg-gh">গ্রুপ অনুযায়ী খরচ</div>'+glist.map(g=>'<div class="ms-sr"><span class="ms-sn">'+MED_GROUPS[g]+' <i>('+gb[g].n+'টি)</i></span><span class="ms-sv"><b style="color:#fbbf24">'+money(gb[g].c)+'</b> • '+(tot?Math.round(gb[g].c/tot*100):0)+'%</span></div>').join("")+'<div class="mg-gh">ওষুধ অনুযায়ী</div>'+
+   list.map(o=>'<div class="ms-sr"><span class="ms-sn">'+MED_GROUPS[o.g].split(" ")[0]+' '+esc(o.n)+'</span><span class="ms-sv">পরিমাণ '+fmt(o.q)+' • <b style="color:#fbbf24">'+money(o.c)+'</b></span></div>').join("")+'</div>';
+ }
+ const r0=window.render;
+ window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
+ window.addEventListener("load",()=>{try{upd()}catch(e){}});
+})();
+
+/* ── বিভিন্ন খরচ ও অন্যান্য বিক্রি পেজের উপরের সামারি ── */
+(function(){
+ function put(pgId,boxId,html){
+  let pg=document.getElementById(pgId);if(!pg)return;
+  let box=document.getElementById(boxId);
+  if(!box){box=document.createElement("div");box.id=boxId;pg.insertBefore(box,pg.firstChild)}
+  box.innerHTML=html;
+ }
+ // items: [icon,name,sub,value,color]
+ function build(cls,title,date,total,totLabel,chips,items){
+  let sum=items.reduce((s,x)=>s+x[3],0);
+  let bar=items.map(x=>sum>0&&x[3]>0?'<i style="width:'+(x[3]/sum*100)+'%;background:'+x[4]+'"></i>':'').join("");
+  let tiles=items.map(x=>{let p=sum>0?Math.round(x[3]/sum*100):0;return '<div class="pg-t" style="--c:'+x[4]+'"><div class="pg-th"><span class="pg-ic">'+x[0]+'</span><span class="pg-p">'+p+'%</span></div><div class="pg-tn">'+x[1]+'</div><div class="pg-tv">'+money(x[3])+'</div><div class="pg-ts">'+x[2]+'</div><div class="pg-tb"><i style="width:'+p+'%"></i></div></div>'}).join("");
+  let ch=chips.map(c=>'<div class="pg-chip"><b'+(c[2]?' style="color:'+c[2]+'"':'')+'>'+c[0]+'</b><small>'+c[1]+'</small></div>').join("");
+  return '<div class="pg-sum '+cls+'"><div class="pg-hero"><div class="pg-hl"><small>'+title+'</small><b>'+money(total)+'</b><span>'+totLabel+'</span></div><div class="pg-hr">'+esc(date||"—")+'<small>শেষ এন্ট্রি</small></div></div><div class="pg-bar">'+bar+'</div><div class="pg-grid">'+tiles+'</div><div class="pg-chips">'+ch+'</div></div>';
+ }
+ function upd(){
+  let ot=total("other"),li=total("litter"),pw=total("power"),rt=rentTotal(),all=ot+li+pw+rt;
+  let rp=sumOf(state.rent||[],r=>r.paid),last="";
+  ["other","litter","power","rent"].forEach(k=>(state[k]||[]).forEach(r=>{if(r.date&&r.date>last)last=r.date}));
+  let L=k=>(state[k]||[]).length,n=L("other")+L("litter")+L("power")+L("rent");
+  put("other","expTopSum",n?build("pg-exp","📋 মোট খরচ — এই পেজের চার খাত",last,all,n+"টি এন্ট্রি",
+   [[money(rp),"ভাড়া দিয়েছি","#3ddc84"],[money(Math.max(0,rt-rp)),"ভাড়া বাকি",rt-rp>0?"#ff7070":"#3ddc84"]],
+   [["🧾","বিভিন্ন খরচ",L("other")+"টি এন্ট্রি",ot,"#f97316"],["🪵","কাঠের গুড়া",L("litter")+"টি এন্ট্রি",li,"#a78bfa"],["🚚","পরিবহন ভাড়া",L("rent")+"টি এন্ট্রি",rt,"#14b8a6"],["⚡","বিদ্যুৎ ও জ্বালানি",L("power")+"টি এন্ট্রি",pw,"#fde047"]]):"");
+  let os=state.otherSales||{},g=otherSalesGrand(),cnt=Object.keys(osCfg).reduce((a,k)=>a+((os[k]||[]).length),0)+(state.gifts||[]).length;
+  let by2=new Set(),l2="";Object.keys(os).forEach(k=>(os[k]||[]).forEach(r=>{let b=(r.buyer||"").trim();if(b)by2.add(b);if(r.date&&r.date>l2)l2=r.date}));
+  put("othersales","osTopSum",cnt?build("pg-os","💰 মোট বিক্রি — অন্যান্য সব মিলিয়ে",l2,g,cnt+"টি এন্ট্রি",
+   [[by2.size+" জন","আলাদা ক্রেতা"],[fmt(giftPcs(),0)+" টি","গিফট/নিজের"]],
+   [["🪵","লিটার",fmt(sumOf(os.litter||[],r=>r.qty))+" কেজি",otherSalesTotal("litter"),"#a78bfa"],["🐔","খুচরা মুরগি",fmt(retailPcs(),0)+" টি • "+fmt(sumOf(os.chicken||[],r=>r.qty))+" কেজি",otherSalesTotal("chicken"),"#22c55e"],["🛍️","বস্তা",fmt(sumOf(os.bag||[],r=>r.qty),0)+" পিস",otherSalesTotal("bag"),"#38bdf8"],["🌾","ফিড",fmt(sumOf(os.feed||[],r=>r.qty))+" কেজি",otherSalesTotal("feed"),"#fbbf24"]]):"");
+ }
+ const r0=window.render;
+ window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
+ window.addEventListener("load",()=>{try{upd()}catch(e){}});
 })();
