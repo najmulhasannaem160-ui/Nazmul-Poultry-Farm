@@ -792,17 +792,15 @@ function ncLine(line){
  let m=line.match(/[0-9০-৯(][0-9০-৯.,\s+\-*\/×÷()xX]*[0-9০-৯)]/g);
  if(m)for(let k=m.length-1;k>=0;k--){
   let raw=m[k].trim();
-  if(!/[+\-*\/×÷]/.test(raw.replace(/^[-+]/,"")))continue;
+  if(!/[+\-*\/×÷xX]/.test(raw.replace(/^[-+]/,"")))continue;
   let s=raw.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/,/g,"").replace(/[×xX]/g,"*").replace(/÷/g,"/");
   try{let v=ncParse(s);if(isFinite(v))return{expr:raw,val:Math.round(v*1e6)/1e6}}catch(e){}
  }
- let n=line.match(/[0-9০-৯][0-9০-৯,]*(?:\.[0-9০-৯]+)?/g);
- if(n){let s=n[n.length-1].replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).replace(/,/g,""),v=parseFloat(s);if(isFinite(v))return{expr:line.trim(),val:v,plain:true}}
  return null;
 }
 function ncAll(text){let o=[];String(text||"").split("\n").forEach(l=>{let r=ncLine(l);if(r)o.push(r)});return o}
 const ncFmt=v=>fmt(Math.round(v*100)/100);
-function ncTotHtml(text){let r=ncAll(text);if(r.length<2)return"";let t=r.reduce((s,x)=>s+x.val,0);return `<div class="nc-box"><div class="nc-tot" style="margin:0;padding:0;border:0"><span>🧮 সব উত্তরের মোট (${r.length}টি)</span><b onclick="ncCopy('${Math.round(t*1e6)/1e6}')" style="cursor:pointer">${ncFmt(t)}</b></div></div>`}
+function ncTotHtml(text){let r=ncAll(text);if(r.length<1)return"";let t=r.reduce((s,x)=>s+x.val,0);return `<div class="nc-box"><div class="nc-tot" style="margin:0;padding:0;border:0"><span>🧮 সব উত্তরের মোট (${r.length}টি)</span><b onclick="ncCopy('${Math.round(t*1e6)/1e6}')" style="cursor:pointer">${ncFmt(t)}</b></div></div>`}
 function ncHtml(text){return String(text).split("\n").map(l=>{let r=ncLine(l);return esc(l)+(r&&!r.plain?`<span class="nc-eq">= ${ncFmt(r.val)}</span>`:"")}).join("\n")}
 window.noteCalcLive=function(){
  let box=document.getElementById("noteCalc"),ta=document.getElementById("noteText");if(!box||!ta)return;
@@ -810,7 +808,7 @@ window.noteCalcLive=function(){
  if(!r.length){box.style.display="none";box.innerHTML="";return}
  let tot=r.reduce((s,x)=>s+x.val,0);
  box.style.display="block";
- box.innerHTML=r.map(x=>`<div class="nc-r"><span class="nc-e">${esc(x.expr)}</span><span class="nc-v" onclick="ncCopy('${x.val}')" title="চাপলে কপি হবে">= ${ncFmt(x.val)}</span></div>`).join("")+(r.length>1?`<div class="nc-tot"><span>সব উত্তরের যোগফল</span><b onclick="ncCopy('${Math.round(tot*1e6)/1e6}')" style="cursor:pointer">${ncFmt(tot)}</b></div>`:"");
+ box.innerHTML=r.map(x=>`<div class="nc-r"><span class="nc-e">${esc(x.expr)}</span><span class="nc-v" onclick="ncCopy('${x.val}')" title="চাপলে কপি হবে">= ${ncFmt(x.val)}</span></div>`).join("")+(r.length>0?`<div class="nc-tot"><span>সব উত্তরের যোগফল</span><b onclick="ncCopy('${Math.round(tot*1e6)/1e6}')" style="cursor:pointer">${ncFmt(tot)}</b></div>`:"");
 };
 window.ncCopy=function(v){try{navigator.clipboard.writeText(String(v)).then(()=>showToast("📋 কপি হয়েছে: "+v),()=>showToast("= "+v))}catch(e){showToast("= "+v)}};
 function addNote(){
@@ -2119,6 +2117,7 @@ function syncShared(){
  let bk=$a("dfBagKg");if(bk&&ae!==bk&&bk.value==="50"&&+state.feedBagKg>0&&+state.feedBagKg!==50)bk.value=state.feedBagKg;
 }
 function fe(n,d){n=+n||0;return n.toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+try{window.__an={lcCalc:lcCalc,lastSaleRate:lastSaleRate,feedInfo:feedInfo,wPoints:wPoints,costSoFar:costSoFar,fe:fe,anFoldApply:anFoldApply,perBirdCalc:perBirdCalc}}catch(e){console.error('an-export',e)}
 function en(s){return String(s||"").replace(/[০-৯]/g,x=>"০১২৩৪৫৬৭৮৯".indexOf(x))}
 function renderLcTiles(){
  try{syncShared()}catch(e){}
@@ -2560,7 +2559,7 @@ window.renderFarmDoc=function(){
   '<div class="fdoc-n">বয়স '+bn(r.age)+' দিন • রোস জাত, সিপি ফিডের স্ট্যান্ডার্ড ধরে হিসাব। এটা আগাম ইশারা, নিশ্চিত রোগ নির্ণয় নয়। ২৪ ঘণ্টায় না কমলে ডাক্তার দেখান।</div></div>';
 };
 {const _r=window.render;window.render=function(){let r=_r.apply(this,arguments);try{renderFarmDoc()}catch(e){console.error(e)}return r}}
-window.APP_VERSION="v74";
+window.APP_VERSION="v96";
 (function(){const d=document.getElementById("dashboard");if(d&&!document.getElementById("appVer")){const e=document.createElement("div");e.id="appVer";e.style.cssText="text-align:center;font-size:11px;color:#6f8794;margin:22px 0 8px";e.innerHTML='নাজমুল পোল্ট্রি ফার্ম • সংস্করণ '+window.APP_VERSION+'<br><button type="button" id="appUpd" style="margin-top:8px;border:1px solid #ffffff30;background:#ffffff10;color:#cfe9dc;border-radius:10px;padding:7px 14px;font:inherit;font-size:12px;cursor:pointer">🔄 নতুন সংস্করণ লোড করুন (ডেটা মুছবে না)</button>';d.appendChild(e);
  document.getElementById("appUpd").onclick=async function(){try{this.textContent="⏳ আপডেট হচ্ছে...";if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(_){}location.reload()}}})();
 /* কোনো কোড-ত্রুটি হলে আর চুপচাপ ব্যর্থ নয় — পর্দায় দেখাবে */
@@ -2846,6 +2845,7 @@ window.reportOut=async function(kind,mode){
   let g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,"#06301f");g.addColorStop(1,"#0d7a4a");x.fillStyle=g;x.fillRect(0,0,W,210);
   let lg=await loadLogo();if(lg)x.drawImage(lg,30,18,174,174);
   x.fillStyle="#fff";x.textBaseline="alphabetic";x.font="800 46px "+F;x.fillText("নাজমুল পোল্ট্রি ফার্ম",224,98);
+  x.fillStyle="#fff";x.font="600 25px "+F;x.fillText("📞 ০১৭৪৪৭৫৬১৬০",226,132);
   x.fillStyle="#ffe08a";x.font="600 26px "+F;x.fillText("বিক্রয় মেমো / রসিদ",224,166);
   x.fillStyle="#bfe9d3";x.font="500 20px "+F;x.fillText("মেমো নং: "+bn(idx+1)+" • "+(r.date||""),224,196);
   // গ্রাহক
@@ -2870,11 +2870,11 @@ window.reportOut=async function(kind,mode){
   x.fillStyle="#445";x.font="600 26px "+F;x.fillText("জমা / পরিশোধ",60,y+10);x.textAlign="right";x.fillStyle="#0d7a4a";x.fillText("৳"+fb(paid,0),W-60,y+10);x.textAlign="left";y+=62;
   x.fillStyle=due>0?"#fdecea":"#e8f7ee";x.fillRect(40,y-38,W-80,64);x.fillStyle=due>0?"#c62828":"#0d7a4a";x.font="800 30px "+F;x.fillText(due>0?"বাকি":"পরিশোধিত",60,y+4);x.textAlign="right";x.fillText(due>0?"৳"+fb(due,0):"✔ বাকি নেই",W-60,y+4);x.textAlign="left";
   // ফুটার
-  {let sg=await loadSign();if(sg){let sw=118,sh=sw*sg.height/sg.width;x.imageSmoothingQuality="high";x.drawImage(sg,W-175-sw/2,H-136-sh,sw,sh)}}
+  {let sg=await loadSign();if(sg){let sw=150,sh=sw*sg.height/sg.width;x.imageSmoothingQuality="high";x.drawImage(sg,W-175-sw/2,H-136-sh,sw,sh)}}
   x.strokeStyle="#999";x.lineWidth=1.5;x.beginPath();x.moveTo(W-300,H-130);x.lineTo(W-50,H-130);x.stroke();
   x.fillStyle="#667";x.font="500 20px "+F;x.textAlign="center";x.fillText("কর্তৃপক্ষের স্বাক্ষর",W-175,H-100);
   x.textAlign="left";x.fillStyle="#0a4a2f";x.font="700 26px "+F;x.fillText("ধন্যবাদ, আবার আসবেন 🙏",50,H-100);
-  x.fillStyle="#aab";x.font="500 16px "+F;x.fillText("নাজমুল পোল্ট্রি ফার্ম",50,H-60);
+  x.fillStyle="#aab";x.font="500 16px "+F;x.fillText("নাজমুল পোল্ট্রি ফার্ম • ০১৭৪৪৭৫৬১৬০",50,H-60);
   return c;
  }
  window.memoOpen=async function(i){
@@ -3136,6 +3136,7 @@ function medHint(){
 }
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="medicineName")medHint()});
 
+window.medSumToggle=function(){window._medSumOpen=!window._medSumOpen;render()};
 /* ── মেডিসিন (খরচ) পেজের সামারি ── */
 (function(){
  function upd(){
@@ -3147,13 +3148,18 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="medicineName")
   let by={},tot=0,qtyAll=0,last="";
   a.forEach(r=>{let k=String(r.name||"নাম নেই").trim(),q=+r.qty||0,c=q*(+r.rate||0);let o=by[k]=by[k]||{n:k,q:0,c:0,t:0};o.q+=q;o.c+=c;o.t++;tot+=c;qtyAll+=q;if(r.date&&r.date>last)last=r.date});
   let list=Object.values(by).sort((x,y)=>y.c-x.c);
-  let gb={};list.forEach(o=>{o.g=medInfo(o.n).g;let q=gb[o.g]=gb[o.g]||{c:0,n:0};q.c+=o.c;q.n++});
+  let gb={};list.forEach(o=>{o.g=(medInfo(o.n)||{g:"oth"}).g;let q=gb[o.g]=gb[o.g]||{c:0,n:0};q.c+=o.c;q.n++});
   let glist=Object.keys(gb).sort((x,y)=>gb[y].c-gb[x].c);
   let avg=(+state.chicks||0)>0?tot/(+state.chicks):0;
-  box.innerHTML='<div class="ms-sum mc-sum"><div class="ms-sh2"><b>📋 মেডিসিন সামারি</b><span>শেষ কেনা: '+esc(last||"—")+'</span></div>'+
-   '<div class="ms-sg mc-g"><div><b style="color:#fbbf24">'+money(tot)+'</b><small>মোট খরচ</small></div><div><b>'+list.length+'</b><small>আলাদা ওষুধ</small></div><div><b>'+a.length+'</b><small>কেনার সংখ্যা</small></div><div><b>'+(avg?money(Math.round(avg*100)/100):"—")+'</b><small>প্রতি মুরগি</small></div></div>'+
+  let _gc={};a.forEach(r=>{let g=(medInfo(String(r.name||""))||{g:"oth"}).g;_gc[g]=(_gc[g]||0)+1});
+  let _gm=Object.keys(_gc).sort((x,y)=>_gc[y]-_gc[x])[0],_gd=glist[0];
+  let _nm=g=>g?MED_GROUPS[g].replace(/^\S+\s*/,""):"—",_ic=g=>g?MED_GROUPS[g].split(" ")[0]:"";
+  let gMost={n:_ic(_gm)+" "+_nm(_gm),s:_gm?_gc[_gm]+" বার কেনা":""},gDear={n:_ic(_gd)+" "+_nm(_gd),s:_gd?money(gb[_gd].c):""};
+  let _op=!!window._medSumOpen;
+  box.innerHTML='<div class="ms-sum mc-sum"><div class="ms-sg mc-g ms-frz"><div><b style="color:#fbbf24">'+money(tot)+'</b><small>মোট খরচ</small></div><div><b>'+(avg?money(Math.round(avg*100)/100):"—")+'</b><small>প্রতি মুরগি</small></div><div><b class="gn">'+gMost.n+'</b><small>বেশি কেনা গ্রুপ<br>'+gMost.s+'</small></div><div><b class="gn">'+gDear.n+'</b><small>বেশি দামের গ্রুপ<br>'+gDear.s+'</small></div></div>'+
+   '<div class="ms-sh2" style="cursor:pointer" onclick="medSumToggle()"><b>📋 মেডিসিন সামারি</b><span><b style="color:#fbbf24">'+money(tot)+'</b> • '+(_op?"▲ বন্ধ করুন":"▼ খুলুন")+'</span></div><div id="medSumBody" style="display:'+(_op?"block":"none")+'">'+
    '<div class="mg-gh">গ্রুপ অনুযায়ী খরচ</div>'+glist.map(g=>'<div class="ms-sr"><span class="ms-sn">'+MED_GROUPS[g]+' <i>('+gb[g].n+'টি)</i></span><span class="ms-sv"><b style="color:#fbbf24">'+money(gb[g].c)+'</b> • '+(tot?Math.round(gb[g].c/tot*100):0)+'%</span></div>').join("")+'<div class="mg-gh">ওষুধ অনুযায়ী</div>'+
-   list.map(o=>'<div class="ms-sr"><span class="ms-sn">'+MED_GROUPS[o.g].split(" ")[0]+' '+esc(o.n)+'</span><span class="ms-sv">পরিমাণ '+fmt(o.q)+' • <b style="color:#fbbf24">'+money(o.c)+'</b></span></div>').join("")+'</div>';
+   list.map(o=>'<div class="ms-sr"><span class="ms-sn">'+MED_GROUPS[o.g].split(" ")[0]+' '+esc(o.n)+'</span><span class="ms-sv">পরিমাণ '+fmt(o.q)+' • <b style="color:#fbbf24">'+money(o.c)+'</b></span></div>').join("")+'</div></div>';
  }
  const r0=window.render;
  window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
@@ -3193,4 +3199,552 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="medicineName")
  const r0=window.render;
  window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
  window.addEventListener("load",()=>{try{upd()}catch(e){}});
+})();
+
+/* ── মেডিসিন টেবিল: গ্রুপ অনুযায়ী সাজানো (কোন ওষুধ কিসের কাজ করে) ── */
+const MED_USE={anti:"ব্যাকটেরিয়ার রোগ সারায় (সর্দি-কাশি, পাতলা পায়খানা, ইনফেকশন)",vit:"বৃদ্ধি বাড়ায়, রোগ প্রতিরোধ ক্ষমতা ও দুর্বলতা ঠিক করে",liver:"লিভার ভালো রাখে, খাবার হজম ও ক্ষুধা বাড়ায়",cal:"হাড় ও পা শক্ত করে, পা বাঁকা হওয়া ঠেকায়",pro:"পেট ভালো রাখে, হজম ঠিক করে, পাতলা পায়খানা কমায়",cocci:"রক্ত-আমাশয় (কক্সিডিওসিস) ঠেকায় ও সারায়",worm:"পেটের কৃমি দূর করে",elec:"গরমে ও দুর্বলতায় পানি ও শক্তি পূরণ করে",resp:"সর্দি, কাশি ও শ্বাসকষ্ট কমায়",vac:"রোগ হওয়ার আগেই প্রতিরোধ করে",dis:"খামার ও যন্ত্রপাতি জীবাণুমুক্ত রাখে",water:"পানির মান ঠিক রাখে, পেটের জীবাণু কমায়",oth:"গ্রুপ ঠিক করা হয়নি — এডিটে গিয়ে গ্রুপ বেছে নিন"};
+window.medGrpToggle=function(g){window._medClosed=window._medClosed||{};window._medClosed[g]=!window._medClosed[g];medGrpApply()};
+function medGrpApply(){
+ let tb=document.getElementById("medicineTable");if(!tb)return;
+ let closed=window._medClosed||{};
+ tb.querySelectorAll("tr[data-mg]").forEach(r=>{r.style.display=closed[r.dataset.mg]?"none":""});
+ tb.querySelectorAll("tr.mg-hrow").forEach(r=>{let c=closed[r.dataset.g];let a=r.querySelector(".mg-arr");if(a)a.textContent=c?"◀":"▼"});
+}
+function medGrpBuild(){
+ let tb=document.getElementById("medicineTable");if(!tb)return;
+ let rows=[...tb.querySelectorAll("tr:not(.mg-hrow)")].filter(r=>r.children.length>=5);
+ tb.querySelectorAll("tr.mg-hrow").forEach(r=>r.remove());
+ if(!rows.length)return;
+ let G={};
+ rows.forEach((r,i)=>{
+  let nm=(r.children[1].dataset.nm||r.children[1].textContent).trim();r.children[1].dataset.nm=nm;
+  let info=medInfo(nm)||{g:"oth",gen:""},g=info.g;r.dataset.mg=g;
+  let cost=parseFloat(String(r.children[4].textContent).replace(/[^0-9.]/g,"").replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)))||0;
+  if(!r.children[1].querySelector(".mg-gsub")&&info.gen){let s=document.createElement("div");s.className="mg-gsub";s.textContent=info.gen;r.children[1].appendChild(s)}
+  let o=G[g]=G[g]||{rows:[],c:0};o.rows.push(r);
+ });
+ // টাকার হিসাব আসল ডেটা থেকে
+ (state.medicine||[]).forEach(m=>{let g=(medInfo(m.name)||{g:"oth"}).g;if(G[g])G[g].c+=(+m.qty||0)*(+m.rate||0)});
+ let order=Object.keys(G).sort((a,b)=>G[b].c-G[a].c);
+ let closed=window._medClosed||{};
+ order.forEach(g=>{
+  let h=document.createElement("tr");h.className="mg-hrow";h.dataset.g=g;
+  h.innerHTML='<td colspan="6" onclick="medGrpToggle(\''+g+'\')"><div class="mg-hd"><div><b>'+MED_GROUPS[g]+'</b><span class="mg-use">'+MED_USE[g]+'</span></div><div class="mg-hr"><b>'+money(G[g].c)+'</b><small>'+G[g].rows.length+'টি • <i class="mg-arr">▼</i></small></div></div></td>';
+  tb.appendChild(h);G[g].rows.forEach(r=>tb.appendChild(r));
+ });
+ medGrpApply();
+}
+(function(){const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{medGrpBuild()}catch(e){console.error(e)}return x};
+window.addEventListener("load",()=>{try{medGrpBuild()}catch(e){}})})();
+
+/* ── ওষুধ যোগ করার সময় গ্রুপ বেছে ওষুধ নেওয়া ── */
+const MED_PICK={
+ anti:["Amoxicillin","Ciprofloxacin","Enrofloxacin","Norfloxacin","Doxycycline","Oxytetracycline","Colistin","Tylosin","Gentamicin","Azithromycin","Metronidazole"],
+ cocci:["Amprolium","Toltrazuril","Sulfonamide (সালফা)"],
+ worm:["Albendazole","Levamisole","Fenbendazole","Piperazine"],
+ resp:["Bromhexine","সর্দি-কাশির ওষুধ"],
+ vit:["AD3E","মাল্টিভিটামিন","বি-কমপ্লেক্স","মিনারেল মিক্সচার"],
+ cal:["ক্যালসিয়াম সিরাপ","ক্যালসিয়াম পাউডার"],
+ liver:["Sorbitol","Silymarin","লিভার টনিক"],
+ pro:["প্রোবায়োটিক","এনজাইম","টক্সিন বাইন্ডার (Toxibinding)"],
+ elec:["ইলেক্ট্রোলাইট","গ্লুকোজ","স্যালাইন পাউডার"],
+ water:["পানির pH ঠিক রাখার ওষুধ","অ্যাসিডিফায়ার"],
+ dis:["ফরমালিন","পটাশ","আয়োডিন","ব্লিচিং পাউডার"],
+ vac:["রানিক্ষেত ভ্যাকসিন","গামবোরো ভ্যাকসিন","বিসিআরডিভি ভ্যাকসিন"],
+ oth:[]
+};
+window.medPickGroup=function(g){window._medPickG=(window._medPickG===g?"":g);medPickDraw()};
+window.medPickName=function(g,i){
+ let list=medPickList(g),nm=list[i];if(!nm)return;
+ let inp=document.getElementById("medicineName");if(!inp)return;
+ inp.value=nm.replace(/\s*\(.*\)\s*$/,"");
+ // গ্রুপ আলাদা হলে মনে রাখি
+ if(medInfo(inp.value).g!==g)medSetGroup(inp.value,g);
+ inp.dispatchEvent(new Event("input",{bubbles:true}));
+ let q=document.getElementById("medicineQty");if(q)q.focus();
+};
+function medPickList(g){
+ let L=(MED_PICK[g]||[]).slice();
+ (state.medicine||[]).forEach(r=>{let n=String(r.name||"").trim();if(n&&(medInfo(n)||{}).g===g&&!L.some(x=>medNorm(x).replace(/\s*\(.*\)\s*$/,"")===medNorm(n)))L.push(n)});
+ return L;
+}
+function medPickDraw(){
+ let inp=document.getElementById("medicineName");if(!inp)return;
+ let f=inp.closest(".fields")||inp.parentNode;
+ let box=document.getElementById("medPick");
+ if(!box){box=document.createElement("div");box.id="medPick";box.className="mp-box";f.insertBefore(box,f.firstChild)}
+ let sel=window._medPickG||"";
+ let chips=Object.keys(MED_GROUPS).filter(k=>k!=="oth").map(k=>`<button type="button" class="mp-c${sel===k?" on":""}" onclick="medPickGroup('${k}')">${MED_GROUPS[k]}</button>`).join("");
+ let panel="";
+ if(sel){
+  let L=medPickList(sel);
+  panel=`<div class="mp-p"><div class="mp-u">${MED_USE[sel]}</div><div class="mp-l">`+L.map((n,i)=>`<button type="button" class="mp-i" onclick="medPickName('${sel}',${i})">${esc(n)}</button>`).join("")+`</div><div class="mp-t">তালিকায় না থাকলে নিচের ঘরে নিজে লিখুন — এই গ্রুপে যাবে না চাইলে লেখার পর গ্রুপ বদলে নিন।</div></div>`;
+ }
+ box.innerHTML=`<div class="mp-h">🗂️ আগে গ্রুপ (কাজ) বেছে নিন</div><div class="mp-cs">${chips}</div>${panel}`;
+}
+(function(){const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{medPickDraw()}catch(e){console.error(e)}return x};
+window.addEventListener("load",()=>{try{medPickDraw()}catch(e){}})})();
+
+/* ছোট ঘর আলাদা করে পেজের সরাসরি ভেতরে রাখি, যাতে sticky কাজ করে */
+(function(){
+ function mv(){
+  let box=document.getElementById("medCostSum");if(!box)return;
+  let st=box.querySelector(".ms-frz");let fz=document.getElementById("medFrz");
+  if(!st){if(fz)fz.innerHTML="";return}
+  if(!fz){fz=document.createElement("div");fz.id="medFrz";box.parentNode.insertBefore(fz,box)}
+  fz.innerHTML="";fz.appendChild(st);
+ }
+ const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{mv()}catch(e){console.error(e)}return x};
+ window.addEventListener("load",()=>{try{mv()}catch(e){}});
+})();
+/* সামারির ছোট ঘর স্ক্রল করলেও উপরে আটকে থাকে — মেনুর উচ্চতা মেপে নেয় */
+(function(){
+ function fix(){let n=document.getElementById("nav")||document.querySelector(".nav-row");let h=0;
+  document.querySelectorAll("#nav,.sticky-nav").forEach(e=>{if(getComputedStyle(e).position==="sticky"||getComputedStyle(e).position==="fixed")h=Math.max(h,e.getBoundingClientRect().bottom)});
+  if(!h&&n)h=n.getBoundingClientRect().bottom;
+  document.documentElement.style.setProperty("--navh",Math.max(0,Math.round(h))+"px")}
+ window.addEventListener("load",fix);window.addEventListener("resize",fix);setInterval(fix,1500);
+})();
+
+/* ── মেডিসিন শিডিউলের গোলাপি বক্সে ছোট সামারি ── */
+(function(){
+ function upd(){
+  let ban=document.querySelector("#medschedule .pg-banner");if(!ban)return;
+  let mini=ban.querySelector(".pg-mini");
+  let a=state.medSchedule||[];
+  if(!a.length){if(mini)mini.remove();ban.classList.remove("has-mini");return}
+  let by={},slot={},tot=0,dn=0;
+  a.forEach(r=>MS_SL.forEach(x=>{let m=r[x[0]];if(!m||!m.name)return;let k=m.name.trim(),o=by[k]=by[k]||{n:k,days:new Set()};o.days.add(r.date);tot++;slot[x[0]]=(slot[x[0]]||0)+1;if(r.done&&r.done[x[0]])dn++}));
+  let list=Object.values(by).sort((x,y)=>y.days.size-x.days.size||x.n.localeCompare(y.n));
+  if(!list.length){if(mini)mini.remove();return}
+  let top=list[0],sk=Object.keys(slot).sort((x,y)=>slot[y]-slot[x])[0],sx=MS_SL.find(x=>x[0]===sk)||["","","",""];
+  let slotName=sx[2]||"";
+  let chips=[["🔥","সবচেয়ে বেশি",top.n+" • "+top.days.size+" দিন"],["💊","আলাদা ওষুধ",list.length+"টি"],["🕒","বেশি ডোজ",sx[1]+" "+slotName+" • "+slot[sk]+"টি"],["✅","দেওয়া হয়েছে",tot?Math.round(dn/tot*100)+"% ("+dn+"/"+tot+")":"—"]];
+  if(!mini){mini=document.createElement("div");mini.className="pg-mini";ban.appendChild(mini)}
+  ban.classList.add("has-mini");
+  mini.innerHTML=chips.map(c=>'<div><span>'+c[0]+' '+c[1]+'</span><b>'+esc(c[2])+'</b></div>').join("");
+ }
+ const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
+ const m0=window.renderMedSchedule;if(typeof m0==="function")window.renderMedSchedule=function(){const x=m0.apply(this,arguments);try{upd()}catch(e){}return x};
+ window.addEventListener("load",()=>{try{upd()}catch(e){}});
+})();
+
+/* ── বাচ্চা ও মৃত পেজের হলুদ বক্সে ছোট সামারি ── */
+(function(){
+ function upd(){
+  let ban=document.querySelector("#farm .pg-banner");if(!ban)return;
+  let mini=ban.querySelector(".pg-mini");
+  let n=+state.chicks||0;
+  if(!n){if(mini)mini.remove();ban.classList.remove("has-mini");return}
+  let dead=deathTotal()||(+state.dead||0),price=+state.chickPrice||0,live=livePcs();
+  let chips=[["💰","বাচ্চার মোট দাম",price>0?money(n*price):"—","hi"],["🐔","মোট অবশিষ্ট মুরগি",fmt(live,0)+" টি","hi"],["☠️","মোট মৃত",fmt(dead,0)+" টি",""],["📉","মৃত্যুর হার",(n?Math.round(dead/n*1000)/10:0)+"%",""]];
+  if(!mini){mini=document.createElement("div");mini.className="pg-mini m4";ban.appendChild(mini)}
+  ban.classList.add("has-mini");
+  mini.innerHTML=chips.map(c=>'<div class="'+c[3]+'"><span>'+c[0]+' '+c[1]+'</span><b>'+esc(c[2])+'</b></div>').join("");
+ }
+ const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
+ window.addEventListener("load",()=>{try{upd()}catch(e){}});
+})();
+
+/* ── বিভিন্ন খরচ পেজের কমলা বক্সে ছোট সামারি ── */
+(function(){
+ function upd(){
+  let ban=document.querySelector("#other .pg-banner");if(!ban)return;
+  let mini=ban.querySelector(".pg-mini");
+  let L=k=>(state[k]||[]).length,n=L("other")+L("litter")+L("power")+L("rent");
+  if(!n){if(mini)mini.remove();ban.classList.remove("has-mini");return}
+  let P=[["🧾","বিভিন্ন খরচ",total("other")],["🪵","কাঠের গুড়া",total("litter")],["🚚","পরিবহন ভাড়া",rentTotal()],["⚡","বিদ্যুৎ/জ্বালানি",total("power")]];
+  let all=P.reduce((s,x)=>s+x[2],0),top=P.slice().sort((x,y)=>y[2]-x[2])[0];
+  let due=Math.max(0,rentTotal()-sumOf(state.rent||[],r=>r.paid));
+  let chips=[["💰","মোট খরচ (৪ খাত)",money(all),"hi"],["🏆","সবচেয়ে বড় খাত",top[0]+" "+top[1],"hi"],["🧮","মোট এন্ট্রি",n+"টি",""],["🚚","ভাড়া বাকি 👆",money(due),"go"]];
+  if(!mini){mini=document.createElement("div");mini.className="pg-mini m4";ban.appendChild(mini)}
+  ban.classList.add("has-mini");
+  mini.innerHTML=chips.map(c=>'<div class="'+c[3]+'"'+(c[3]==="go"?' onclick="expJump(\'expRent\')" style="cursor:pointer"':'')+'><span>'+c[0]+' '+c[1]+'</span><b>'+esc(c[2])+'</b></div>').join("");
+ }
+ const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
+ window.addEventListener("load",()=>{try{upd()}catch(e){}});
+})();
+
+/* ── কর্মচারী পেজের বক্সে ছোট সামারি ── */
+(function(){
+ function upd(){
+  let ban=document.querySelector("#workers .pg-banner");if(!ban)return;
+  let mini=ban.querySelector(".pg-mini");
+  let paid=workersPaid(state),on=wageOn(state);
+  if(!on&&!paid){if(mini)mini.remove();ban.classList.remove("has-mini");return}
+  let s=wageStats(state),w=+state.dailyWage||0,earn=on?s.earned:paid;
+  let chips=on?[["📅","মোট দিন",s.total+" দিন"],["✂️","কর্তন",s.absent+" দিন"],["💰","মোট টাকা",money(earn)],["✅","দিলাম",money(paid)],["⏳",earn-paid>=0?"পাবে":"বেশি দিলাম",money(Math.abs(earn-paid))]]:[["✅","দিলাম",money(paid)]];
+  if(!mini){mini=document.createElement("div");mini.className="pg-mini m5";ban.appendChild(mini)}
+  ban.classList.add("has-mini");
+  mini.innerHTML=chips.map((c,i)=>'<div'+(i===chips.length-1&&on?' class="hi"':'')+'><span>'+c[0]+' '+c[1]+'</span><b>'+esc(c[2])+'</b></div>').join("");
+ }
+ const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{upd()}catch(e){console.error(e)}return x};
+ window.addEventListener("load",()=>{try{upd()}catch(e){}});
+})();
+
+/* ── বিশ্লেষণ: সিদ্ধান্ত সারাংশ (সেরা বিক্রির দিন • খরচ কোথায় গেল • লোকসান না হওয়ার দর • সতর্কতা) ── */
+(function(){
+ const bnN=n=>String(n).replace(/[0-9]/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+ function build(){
+  let root=document.getElementById("analysis");if(!root)return;
+  let box=document.getElementById("anDecide");
+  if(!box){
+   box=document.createElement("div");box.id="anDecide";box.className="form an-box";
+   let tools=root.querySelector(".an-tools");
+   if(tools&&tools.nextSibling)tools.parentNode.insertBefore(box,tools.nextSibling);else root.appendChild(box);
+  }
+  let chicks=+state.chicks||0;
+  if(!chicks||!state.startDate){box.innerHTML='<div class="an-title">🧭 সিদ্ধান্ত সারাংশ</div><div class="an-note">আগে "বাচ্চা" পেজে বাচ্চার তথ্য ও আসার তারিখ দিন।</div>';return}
+  const X=window.__an;if(!X)return;const fe=X.fe,lcCalc=X.lcCalc,feedInfo=X.feedInfo,wPoints=X.wPoints,costSoFar=X.costSoFar;
+  let age=days(),live=livePcs(),c=lcCalc(),fs=fcrStats(),rate=c.price;
+  let totalCost=costSoFar(),w0=c.w0,tw=c.harv+live*w0;
+  let h='<div class="an-title">🧭 সিদ্ধান্ত সারাংশ</div><div class="ad-wrap">';
+  // ১. বিক্রির সেরা দিন
+  {let fi=feedInfo(),frate=+state.projFeedRate||fi.ratePerKg||0;
+   let net=salesTotal()+otherSalesGrand()-totalCost,rows=[],extra=0,maxN=Math.min(10,Math.max(0,45-age));
+   for(let n=0;n<=maxN;n++){
+    if(n>0){let u=fi.avg*intakeAt(age+n)/intakeAt(Math.max(1,age-1));extra+=u*frate}
+    let w=w0+(stdAt(age+n)-stdAt(age))/1000;
+    rows.push({n:n,w:w,profit:net+live*w*rate-extra});
+   }
+   let t2=null;for(let n=0;n<=Math.max(0,50-age);n++){if(w0+(stdAt(age+n)-stdAt(age))/1000>=2){t2=n;break}}
+   h+='<div class="ad-c"><div class="ad-h">🗓️ বিক্রির সেরা দিন</div>';
+   if(live<=0)h+='<div class="ad-t">খামারে এখন মুরগি নেই।</div>';
+   else if(!(rate>0))h+='<div class="ad-t">নিচে "বিক্রির দর" দিলে সেরা দিন বলে দেব।</div>';
+   else{let best=rows.reduce((a,b)=>b.profit>a.profit?b:a,rows[0]);
+    h+='<div class="ad-big">'+(best.n===0?"আজই":(bnN(best.n)+" দিন পরে"))+'</div><div class="ad-t">'+(best.n===0?"আজ বিক্রি করাই ভালো":"বয়স "+bnN(age+best.n)+" দিনে, আজের চেয়ে প্রায় ৳"+fe(best.profit-rows[0].profit)+" বেশি লাভ")+'</div>';}
+   h+='<div class="ad-s">'+(w0>=2?"✅ গড় ওজন ২ কেজি পেরিয়েছে":(t2===null?"২ কেজি হতে ৫০ দিনের বেশি":"২ কেজি হতে আরও "+bnN(t2)+" দিন"))+' • এখন গড় '+fe(w0,2)+' কেজি</div></div>';}
+  // ২. খরচ কোথায় গেল
+  {let P=[["🐣","বাচ্চা",chicks*(+state.chickPrice||0),"#f59e0b"],["🌾","ফিড",total("feed"),"#22c55e"],["💊","ওষুধ",total("medicine"),"#a855f7"],["👷","কর্মচারী",workersTotal(),"#38bdf8"],["🚚","ভাড়া",rentTotal(),"#14b8a6"],["🪵","গুড়া/বিদ্যুৎ",total("litter")+total("power"),"#fde047"],["🧾","অন্যান্য",total("other"),"#f97316"]].filter(x=>x[2]>0).sort((a,b)=>b[2]-a[2]);
+   let sum=P.reduce((s,x)=>s+x[2],0);
+   h+='<div class="ad-c"><div class="ad-h">💸 খরচ কোথায় গেল <b>'+(sum?"৳"+fe(sum):"")+'</b></div>';
+   if(!sum)h+='<div class="ad-t">এখনও খরচের তথ্য নেই।</div>';
+   else{h+='<div class="ad-bar">'+P.map(x=>'<i style="width:'+(x[2]/sum*100)+'%;background:'+x[3]+'"></i>').join("")+'</div>';
+    h+=P.map(x=>'<div class="ad-r"><span><u style="background:'+x[3]+'"></u>'+x[0]+' '+x[1]+'</span><span><b>৳'+fe(x[2])+'</b> • '+Math.round(x[2]/sum*100)+'%'+(tw>0?' • ৳'+fe(x[2]/tw,1)+'/কেজি':'')+'</span></div>').join("");}
+   h+='</div>';}
+  // ৩. লোকসান না হওয়ার দর
+  {let be=tw>0?totalCost/tw:0;
+   h+='<div class="ad-c"><div class="ad-h">🛡️ লোকসান না হওয়ার দর</div>';
+   if(!(be>0))h+='<div class="ad-t">মুরগির ওজনের তথ্য পেলে হিসাব আসবে।</div>';
+   else{h+='<div class="ad-big">৳'+fe(be,2)+'<small> /কেজি</small></div>';
+    h+='<div class="ad-t">এর কম দরে বিক্রি করলে লোকসান। প্রতি মুরগিতে খরচ ৳'+fe(c.alive>0?totalCost/c.alive:0,1)+'</div>';
+    if(rate>0){let d=rate-be;h+='<div class="ad-s '+(d>=0?"ok":"bad")+'">'+(d>=0?"✅ আপনার দর ৳"+fe(rate)+" — কেজিতে ৳"+fe(d,1)+" লাভ":"⚠️ আপনার দর ৳"+fe(rate)+" — কেজিতে ৳"+fe(-d,1)+" লোকসান")+'</div>'}
+    else h+='<div class="ad-s">নিচে বিক্রির দর দিলে লাভ-লোকসান দেখাব</div>';}
+   h+='</div>';}
+  // ৪. সতর্কতা তালিকা
+  {let A=[],dead=deathTotal()||(+state.dead||0),mp=chicks?dead/chicks*100:0;
+   let pts=wPoints(),lp=pts.length?pts[pts.length-1]:null,std=stdAt(age);
+   if(!lp)A.push("⚖️ এখনও ওজন নমুনা দেননি — সপ্তাহে একবার ১০টা মুরগি মাপুন");
+   else if(age-lp.age>=8)A.push("⚖️ "+bnN(age-lp.age)+" দিন ধরে ওজন মাপা হয়নি");
+   if(w0>0&&std>0&&w0*1000<std*0.92)A.push("📉 ওজন স্ট্যান্ডার্ডের চেয়ে "+bnN(Math.round((1-w0*1000/std)*100))+"% কম (এখন "+fe(w0*1000)+" গ্রাম, হওয়ার কথা "+fe(std)+")");
+   if(mp>5)A.push("☠️ মৃত্যুহার "+fe(mp,1)+"% — সীমা ৫% পেরিয়েছে");
+   if(fs.fcr>0&&fs.fcr>fs.tg*1.05)A.push("🌾 FCR "+fs.fcr.toFixed(2)+" — লক্ষ্য "+fs.tg.toFixed(2)+"-এর চেয়ে বেশি, ফিড অপচয় দেখুন");
+   let med=total("medicine");if(totalCost>0&&med/totalCost>0.08)A.push("💊 ওষুধ খরচ মোট খরচের "+bnN(Math.round(med/totalCost*100))+"% — একটু বেশি");
+   let be=tw>0?totalCost/tw:0;if(rate>0&&be>0&&rate<be)A.push("💰 বর্তমান দর ৳"+fe(rate)+" লোকসান না হওয়ার দর ৳"+fe(be,1)+"-এর নিচে");
+   if(!(rate>0)&&live>0)A.push("🏷️ বিক্রির দর দেওয়া নেই — লাভ-লোকসান আসছে না");
+   h+='<div class="ad-c"><div class="ad-h">⚠️ সতর্কতা <b>'+(A.length?bnN(A.length)+"টি":"")+'</b></div>'+(A.length?A.map(x=>'<div class="ad-w">'+x+'</div>').join(""):'<div class="ad-ok">✅ এখন কোনো সমস্যা ধরা পড়েনি</div>')+'</div>';}
+  h+='</div>';
+  box.innerHTML=h;
+  try{window.__an.anFoldApply()}catch(e){}
+ }
+ const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{build()}catch(e){console.error(e)}return x};
+ window.addEventListener("load",()=>{try{build()}catch(e){}});
+ window.renderAnDecide=build;
+})();
+
+/* ══════ দোকান + শুরুর বাছাই স্ক্রিন ══════ */
+(function(){
+const UNITS=["কেজি","বস্তা","পিস","প্যাকেট","লিটার","বোতল","ডজন"];
+const BN="০১২৩৪৫৬৭৮৯";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>{v=String(v==null?"":v).replace(/[০-৯]/g,d=>BN.indexOf(d)).replace(/,/g,"");return parseFloat(v)||0};
+const PRE=[["ব্রয়লার স্টার্টার ফিড","বস্তা"],["ব্রয়লার গ্রোয়ার ফিড","বস্তা"],["ব্রয়লার ফিনিশার ফিড","বস্তা"],["লেয়ার ফিড","বস্তা"],["সোনালী/কক ফিড","বস্তা"],["হাঁসের ফিড","বস্তা"],["ক্যাটেল ফিড","বস্তা"],["গরুর দানা","বস্তা"],["ছাগলের ফিড","বস্তা"],["মাছের ফিড","বস্তা"],["গমের ভুষি","বস্তা"],["চোপড় (চোকর)","বস্তা"],["খেসারি ভুষি","বস্তা"],["মসুর ভুষি","বস্তা"],["ছোলার ভুষি","বস্তা"],["চালের কুঁড়া","বস্তা"],["খুদ","কেজি"],["ভাঙা ভুট্টা","কেজি"],["সয়াবিন মিল","কেজি"],["সরিষার খৈল","কেজি"],["বাদামের খৈল","কেজি"],["ফিশ মিল","কেজি"],["হাড়ের গুঁড়া","কেজি"],["ঝিনুকের গুঁড়া","কেজি"],["ডিসিপি (DCP)","কেজি"],["লবণ","কেজি"],["গুড়/মোলাসেস","কেজি"],["তুষ/কাঠের গুঁড়া (লিটার)","বস্তা"],["ভিটামিন-মিনারেল","প্যাকেট"],["ওষুধ","পিস"],["ভ্যাকসিন","পিস"],["ডিম","ডজন"]];
+function S(){if(!store.shop)store.shop={};const s=store.shop;["items","ins","sales","pays"].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
+ if(!s.seeded){PRE.forEach((x,k)=>{if(!s.items.some(i=>same(i.name,x[0])))s.items.push({id:"p"+k,name:x[0],unit:x[1],sell:0,low:0})});s.seeded=1}
+ return s}
+const el=id=>document.getElementById(id);
+const nm=s=>String(s||"").trim();
+const bn=s=>String(s).replace(/\d/g,d=>BN[d]);
+const fd=iso=>{if(!iso)return"";const p=iso.split("-");return bn(p[2]+"/"+p[1]+"/"+p[0])};
+const dayN=iso=>{if(!iso)return 0;const p=iso.split("-"),a=new Date(+p[0],p[1]-1,+p[2]),n=new Date();n.setHours(0,0,0,0);return Math.round((n-a)/864e5)};
+const same=(a,b)=>nm(a).toLowerCase()===nm(b).toLowerCase();
+function find(name){return S().items.find(i=>same(i.name,name))}
+function calc(){
+ const s=S(),R={cEnt:{},cPhone:{},items:{},sale:0,cost:0,profit:0,stockVal:0,cDue:{},sDue:{},today:0,month:0,monthProfit:0,todayProfit:0};
+ s.items.forEach(i=>R.items[i.id]={i,inQ:0,inC:0,outQ:0,outV:0,avg:0,stock:0});
+ s.ins.forEach(x=>{const o=R.items[x.item];if(!o)return;o.inQ+=x.qty;o.inC+=x.qty*x.rate;
+  const d=x.qty*x.rate-x.paid;if(d>0.0001&&x.sup){R.sDue[x.sup]=(R.sDue[x.sup]||0)+d}});
+ s.items.forEach(i=>{const o=R.items[i.id];o.avg=o.inQ?o.inC/o.inQ:0});
+ const t=todayISO(),m=t.slice(0,7);
+ s.sales.slice().sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id)).forEach(x=>{const o=R.items[x.item];if(!o)return;const amt=x.qty*x.rate,pr=x.qty*(x.rate-o.avg);
+  o.outQ+=x.qty;R.sale+=amt;R.profit+=pr;
+  if(x.date===t){R.today+=amt;R.todayProfit+=pr}
+  if((x.date||"").slice(0,7)===m){R.month+=amt;R.monthProfit+=pr}
+  if(nm(x.cust)&&x.phone)R.cPhone[nm(x.cust)]=x.phone;
+  const d=amt-x.paid;if(d>0.0001){const c=nm(x.cust)||"(নাম নেই)";R.cDue[c]=(R.cDue[c]||0)+d;(R.cEnt[c]=R.cEnt[c]||[]).push({date:x.date,d:d,promise:x.promise||"",item:x.item,qty:x.qty})}});
+ const cp={};
+ s.pays.forEach(p=>{const T=p.kind==="s"?R.sDue:R.cDue;if(T[p.name]!==undefined)T[p.name]-=p.amount;if(p.kind!=="s")cp[p.name]=(cp[p.name]||0)+p.amount});
+ Object.keys(R.cEnt).forEach(c=>{let pd=cp[c]||0;R.cEnt[c]=R.cEnt[c].filter(e=>{if(pd<=0)return true;if(pd>=e.d-0.0001){pd-=e.d;return false}e.d-=pd;pd=0;return true})});
+ [R.cDue,R.sDue].forEach(T=>Object.keys(T).forEach(k=>{if(T[k]<=0.0001)delete T[k]}));
+ s.items.forEach(i=>{const o=R.items[i.id];o.stock=o.inQ-o.outQ;o.val=Math.max(0,o.stock)*o.avg;R.stockVal+=o.val});
+ R.cDueT=Object.values(R.cDue).reduce((a,b)=>a+b,0);R.sDueT=Object.values(R.sDue).reduce((a,b)=>a+b,0);
+ R.low=Object.values(R.items).filter(o=>o.i.low>0&&o.stock<=o.i.low);
+ return R;
+}
+/* ── CSS ── */
+const st=document.createElement("style");st.textContent=`
+#homeSel,#shopApp{position:fixed;inset:0;z-index:9990;overflow-y:auto;background:radial-gradient(circle at 50% 0,#173326,#0f1923 60%);color:#e8edf2;display:none;-webkit-overflow-scrolling:touch}
+#homeSel.on,#shopApp.on{display:block}
+.hs-w{max-width:480px;margin:0 auto;padding:34px 18px 30px;text-align:center}
+.hs-w h1{font-size:22px;margin:6px 0 4px;color:#bdf5d2}.hs-w p{margin:0 0 22px;opacity:.7;font-size:13px}
+.hs-c{display:block;width:100%;text-align:left;border:1px solid #ffffff1c;border-radius:22px;padding:20px 18px;margin-bottom:14px;color:#fff;font:inherit;cursor:pointer;box-shadow:0 8px 24px #0006}
+.hs-c b{display:block;font-size:22px;margin-bottom:4px}.hs-c span{font-size:12.5px;opacity:.9;line-height:1.5;display:block}
+.modal{z-index:10050!important}.toast{z-index:10060!important}
+.hs-b{flex:1;min-width:100px;border:1px solid #ffffff22;background:#ffffff14;color:#fff;border-radius:12px;padding:10px 8px;font:inherit;font-size:13px;cursor:pointer}
+.hs-f{background:linear-gradient(135deg,#1aad6e,#0b6a43)}.hs-s{background:linear-gradient(135deg,#f59e0b,#b45309)}
+.hs-c i{font-style:normal;font-size:38px;float:right;margin-left:10px}
+.sh-top{position:sticky;top:0;z-index:5;background:#0f1923ee;backdrop-filter:blur(6px);padding:10px 12px 8px;border-bottom:1px solid #ffffff12}
+.sh-bar{display:flex;align-items:center;gap:8px;max-width:640px;margin:0 auto}
+.sh-bar b{flex:1;font-size:16px;color:#ffd58a}
+.sh-bar button{border:1px solid #ffffff22;background:#ffffff12;color:#fff;border-radius:11px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}
+.sh-tabs{display:flex;gap:6px;overflow-x:auto;max-width:640px;margin:8px auto 0;padding-bottom:2px}
+.sh-tabs button{flex:0 0 auto;border:1px solid #ffffff1c;background:#ffffff0d;color:#cfdbe3;border-radius:99px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.sh-tabs button.on{background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;border-color:transparent;font-weight:700}
+.sh-body{max-width:640px;margin:0 auto;padding:12px 12px 40px}
+.sh-g{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.sh-k{background:linear-gradient(145deg,#131f29,#162430);border:1px solid #ffffff12;border-radius:15px;padding:11px 12px}
+.sh-k small{display:block;font-size:11.5px;opacity:.7}.sh-k b{display:block;font-size:18px;margin-top:2px}
+.sh-k.g b{color:#6ee7a3}.sh-k.r b{color:#fca5a5}.sh-k.y b{color:#fcd34d}.sh-k.b b{color:#93c5fd}
+.sh-box{background:linear-gradient(145deg,#131f29,#162430);border:1px solid #ffffff12;border-radius:16px;padding:13px;margin-bottom:12px}
+.sh-box h3{margin:0 0 9px;font-size:14.5px;color:#ffd58a}
+.sh-box label{display:block;font-size:12.5px;opacity:.85;margin-top:8px}
+.sh-box input,.sh-box select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #ffffff1a;border-radius:11px;margin-top:4px;font-size:14.5px;background:#0a131b;color:#e8edf2;font-family:inherit}
+.sh-r2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sh-btn{width:100%;margin-top:12px;border:0;border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#1aad6e,#0d8050);cursor:pointer}
+.sh-btn.o{background:linear-gradient(135deg,#f59e0b,#b45309)}.sh-btn.s{background:#ffffff14;font-weight:500;margin-top:8px}
+.sh-pv{margin-top:9px;padding:8px 10px;border-radius:10px;background:#ffffff0c;font-size:13px;line-height:1.5}
+.sh-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed #ffffff14;font-size:13.5px}
+.sh-row:last-child{border:0}.sh-row .l{flex:1;min-width:0}.sh-row small{display:block;opacity:.65;font-size:11.5px}
+.sh-row .v{text-align:right;font-weight:700;white-space:nowrap}
+.sh-low{color:#fca5a5}.sh-ok{color:#6ee7a3}
+.sh-x{border:0;background:#ffffff12;color:#fca5a5;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;margin-left:6px}
+.sh-e{border:0;background:#ffffff12;color:#93c5fd;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;margin-left:6px}
+.sh-em{text-align:center;opacity:.6;padding:18px 6px;font-size:13px}
+.sh-chip{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;background:#ffffff14;margin-left:4px}
+#homeBtn{border:1px solid #ffffff22;background:#ffffff12;color:#fff;border-radius:11px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+`;document.head.appendChild(st);
+/* ── রুট এলিমেন্ট ── */
+const home=document.createElement("div");home.id="homeSel";
+const shop=document.createElement("div");shop.id="shopApp";
+document.body.appendChild(home);document.body.appendChild(shop);
+function showHome(){
+ const R=calc();let sub="";
+ try{sub=state&&state.name?state.name:""}catch(e){}
+ home.innerHTML='<div class="hs-w"><div style="font-size:44px">🐔</div><h1>নাজমুল পোল্ট্রি ফার্ম</h1><p>কোনটা খুলবেন?</p>'+
+ '<button class="hs-c hs-f" onclick="openFarm()"><i>🐣</i><b>ফার্ম</b><span>বাচ্চা, খাবার, মেডিসিন, বিক্রি, লাভ-লোকসান'+(sub?'<br>চলছে: '+esc(sub):'')+'</span></button>'+
+ '<button class="hs-c hs-s" onclick="openShop()"><i>🏪</i><b>দোকান</b><span>স্টক ইন, বিক্রি, বাকি, লাভ<br>আজকের বিক্রি: '+money(R.today)+(R.low.length?' • ⚠️ কম স্টক: '+R.low.length+'টা':'')+'</span></button>'+
+ '<div style="margin-top:6px;padding:14px;border:1px solid #ffffff1c;border-radius:18px;background:#ffffff0a;text-align:left"><b style="color:#bdf5d2">💾 ব্যাকআপ</b><div style="font-size:12px;opacity:.7;margin:3px 0 10px;line-height:1.5">একটা ব্যাকআপেই ফার্ম আর দোকান দুটোর সব তথ্য থাকে।</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="hs-b" onclick="backupData()">💾 ব্যাকআপ নিন</button><button class="hs-b" onclick="document.getElementById(\'restoreFile\').click()">📥 ফেরত আনুন</button><button class="hs-b" onclick="gdOpen()">☁️ Google Drive</button></div></div></div>';
+ home.classList.add("on");shop.classList.remove("on");document.body.style.overflow="hidden";
+ home.scrollTop=0;
+}
+window.showHome=showHome;
+window.openFarm=function(){home.classList.remove("on");shop.classList.remove("on");document.body.style.overflow="";window.scrollTo(0,0)};
+window.openShop=function(){home.classList.remove("on");shop.classList.add("on");document.body.style.overflow="hidden";shRender();shop.scrollTop=0};
+/* ── ট্যাব ── */
+let TAB="sum";
+const TABS=[["sum","📊 সারসংক্ষেপ"],["stock","📦 স্টক"],["in","➕ স্টক ইন"],["sale","💰 বিক্রি"],["due","📒 বাকি"],["hist","🧾 হিসাব"]];
+window.shGo=function(t){TAB=t;shRender()};
+function shRender(){
+ const R=calc();let b="";
+ if(TAB==="sum")b=vSum(R);else if(TAB==="stock")b=vStock(R);else if(TAB==="in")b=vIn(R);else if(TAB==="sale")b=vSale(R);else if(TAB==="due")b=vDue(R);else b=vHist(R);
+ shop.innerHTML='<div class="sh-top"><div class="sh-bar"><button onclick="showHome()">🏠 হোম</button><b>🏪 নাজমুল দোকান</b><button onclick="openFarm()">🐣 ফার্ম</button></div><div class="sh-tabs">'+
+ TABS.map(t=>'<button class="'+(t[0]===TAB?"on":"")+'" onclick="shGo(\''+t[0]+'\')">'+t[1]+'</button>').join("")+'</div></div><div class="sh-body">'+b+'</div>';
+ const act=shop.querySelector(".sh-tabs .on");if(act&&act.scrollIntoView)try{act.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}
+ if(TAB==="sale")shCartDraw();if(TAB==="in")shPvIn();
+}
+const K=(l,v,c)=>'<div class="sh-k '+(c||"")+'"><small>'+l+'</small><b>'+v+'</b></div>';
+function vSum(R){
+ const od=Object.keys(R.cEnt).filter(c=>R.cDue[c]&&R.cEnt[c].some(e=>e.promise&&dayN(e.promise)>0)).length;
+ const top=Object.values(R.items).filter(o=>o.outQ>0).sort((a,b)=>b.outQ-a.outQ).slice(0,5);
+ return '<div class="sh-g">'+K("আজকের বিক্রি",money(R.today),"g")+K("এই মাসের বিক্রি",money(R.month),"b")+
+ K("আজকের লাভ",money(R.todayProfit),"g")+K("এই মাসের লাভ",money(R.monthProfit),"g")+
+ K("মোট বিক্রি",money(R.sale),"b")+K("মোট লাভ",money(R.profit),R.profit<0?"r":"g")+
+ K("স্টকের দাম (কেনা দরে)",money(R.stockVal),"y")+K("স্টকে আছে",Object.values(R.items).filter(o=>o.stock>0).length+"টা পণ্য","")+
+ K("ক্রেতার কাছে পাবো",money(R.cDueT)+(od?' <small style="font-size:11px;color:#fca5a5">'+bn(od)+'জনের সময় পার</small>':""),"r")+K("সরবরাহকারীকে দেবো",money(R.sDueT),"r")+'</div>'+
+ (R.low.length?'<div class="sh-box"><h3>⚠️ স্টক কম</h3>'+R.low.map(o=>'<div class="sh-row"><div class="l">'+esc(o.i.name)+'</div><div class="v sh-low">'+fmt(o.stock)+' '+esc(o.i.unit)+'</div></div>').join("")+'</div>':'')+
+ '<div class="sh-box"><h3>🏆 বেশি বিক্রি হওয়া পণ্য</h3>'+(top.length?top.map(o=>'<div class="sh-row"><div class="l">'+esc(o.i.name)+'</div><div class="v">'+fmt(o.outQ)+' '+esc(o.i.unit)+'</div></div>').join(""):'<div class="sh-em">এখনো বিক্রি নেই</div>')+'</div>'+
+ '<div class="sh-box" style="font-size:12px;opacity:.7;line-height:1.5">ℹ️ লাভ হিসাব হয় গড় কেনা দর ধরে। দোকানের তথ্য ফার্মের ব্যাকআপ ফাইলের (💾) সাথেই সেভ হয়।</div>';
+}
+function vStock(R){
+ const L=Object.values(R.items).sort((a,b)=>((b.stock>0)-(a.stock>0))||0);
+ return '<div class="sh-box"><h3>📦 বর্তমান স্টক</h3>'+(L.length?L.map(o=>'<div class="sh-row"><div class="l"><b>'+esc(o.i.name)+'</b>'+(o.i.low>0&&o.stock<=o.i.low?'<span class="sh-chip sh-low">কম</span>':'')+'<small>কেনা দর গড় '+money(o.avg)+(o.i.sell?' • বিক্রি দর '+money(o.i.sell):'')+' • দাম '+money(o.val)+'</small></div><div class="v '+(o.stock<=0?"":"sh-ok")+'" style="'+(o.stock<=0?"opacity:.55":"")+'">'+fmt(o.stock)+' '+esc(o.i.unit)+'<button class="sh-e" onclick="shEdit(\''+o.i.id+'\')">✏️</button></div></div>').join(""):'<div class="sh-em">কোনো পণ্য নেই। "➕ স্টক ইন" থেকে প্রথম পণ্য যোগ করুন।</div>')+'</div><div id="shEd"></div>';
+}
+window.shEdit=function(id){
+ const i=S().items.find(x=>x.id===id);if(!i)return;
+ el("shEd").innerHTML='<div class="sh-box"><h3>✏️ '+esc(i.name)+'</h3><label>নাম</label><input id="e_n" value="'+esc(i.name)+'"><div class="sh-r2"><div><label>একক</label><select id="e_u">'+UNITS.map(u=>'<option'+(u===i.unit?' selected':'')+'>'+u+'</option>').join("")+'</select></div><div><label>বিক্রির দর</label><input id="e_s" inputmode="decimal" value="'+(i.sell||"")+'"></div></div><label>কম স্টকের সতর্কতা (এর নিচে নামলে)</label><input id="e_l" inputmode="decimal" value="'+(i.low||"")+'"><button class="sh-btn" onclick="shSaveItem(\''+id+'\')">✅ সেভ</button><button class="sh-btn s" onclick="shDelItem(\''+id+'\')">🗑️ পণ্য মুছুন</button></div>';
+ el("shEd").scrollIntoView({behavior:"smooth",block:"center"});
+};
+window.shSaveItem=function(id){
+ const i=S().items.find(x=>x.id===id);if(!i)return;
+ const n=nm(el("e_n").value);if(!n){showToast("নাম লিখুন");return}
+ const o=find(n);if(o&&o.id!==id){showToast("এই নামে আরেকটা পণ্য আছে");return}
+ i.name=n;i.unit=el("e_u").value;i.sell=num(el("e_s").value);i.low=num(el("e_l").value);
+ save();showToast("✅ সেভ হয়েছে");shRender();
+};
+window.shDelItem=async function(id){
+ const s=S();if(s.ins.some(x=>x.item===id)||s.sales.some(x=>x.item===id)){showToast("এই পণ্যের লেনদেন আছে, আগে সেগুলো মুছুন");return}
+ if(!await askConfirm("পণ্যটা মুছবেন?"))return;
+ s.items=s.items.filter(x=>x.id!==id);save();shRender();
+};
+const dl=()=>'<datalist id="shItems">'+S().items.map(i=>'<option value="'+esc(i.name)+'">').join("")+'</datalist>';
+function vIn(R){
+ return dl()+'<datalist id="shSup">'+[...new Set(S().ins.map(x=>x.sup).filter(Boolean))].map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>'+
+ '<div class="sh-box"><h3>➕ স্টক ইন (মাল কেনা)</h3><label>তারিখ</label><input type="date" id="i_d" value="'+todayISO()+'">'+
+ '<label>পণ্যের নাম (নতুন হলে নতুন নাম লিখুন)</label><input id="i_n" list="shItems" placeholder="যেমন: ফিড, ওষুধ" oninput="shPvIn()">'+
+ '<div class="sh-r2"><div><label>পরিমাণ</label><input id="i_q" inputmode="decimal" oninput="shPvIn()"></div><div><label>একক (নতুন পণ্যের জন্য)</label><select id="i_u">'+UNITS.map(u=>'<option>'+u+'</option>').join("")+'</select></div></div>'+
+ '<div class="sh-r2"><div><label>কেনা দর (প্রতি একক)</label><input id="i_r" inputmode="decimal" oninput="shPvIn()"></div><div><label>বিক্রির দর (ঐচ্ছিক)</label><input id="i_s" inputmode="decimal"></div></div>'+
+ '<label>সরবরাহকারী (ঐচ্ছিক)</label><input id="i_sup" list="shSup" oninput="shPvIn()">'+
+ '<label>টাকা দিলাম (খালি = পুরো টাকা)</label><input id="i_p" inputmode="decimal" oninput="shPvIn()">'+
+ '<div class="sh-pv" id="i_pv"></div><button class="sh-btn" onclick="shAddIn()">✅ স্টকে যোগ করুন</button></div>'+recent("in");
+}
+window.shPvIn=function(){
+ const q=num(el("i_q").value),r=num(el("i_r").value),t=q*r,ps=el("i_p").value.trim();const p=ps===""?t:num(ps);
+ const it=find(el("i_n").value);
+ el("i_pv").innerHTML=(it?'এখন স্টক: '+fmt(calc().items[it.id].stock)+' '+esc(it.unit)+'<br>':'')+'মোট দাম: <b>'+money(t)+'</b>'+(t-p>0.0001?' • বাকি: <b class="sh-low">'+money(t-p)+'</b>':'');
+};
+window.shAddIn=function(){
+ const s=S(),n=nm(el("i_n").value),q=num(el("i_q").value),r=num(el("i_r").value);
+ if(!n){showToast("পণ্যের নাম লিখুন");return}if(q<=0){showToast("পরিমাণ লিখুন");return}if(r<=0){showToast("কেনা দর লিখুন");return}
+ let it=find(n);if(!it){it={id:uid(),name:n,unit:el("i_u").value,sell:0,low:0};s.items.push(it)}
+ const sp=num(el("i_s").value);if(sp>0)it.sell=sp;
+ const ps=el("i_p").value.trim(),t=q*r,paid=ps===""?t:Math.min(num(ps),t),sup=nm(el("i_sup").value);
+ if(t-paid>0.0001&&!sup){showToast("বাকি থাকলে সরবরাহকারীর নাম লিখুন");return}
+ s.ins.push({id:uid(),date:el("i_d").value||todayISO(),item:it.id,qty:q,rate:r,paid:paid,sup:sup});
+ save();showToast("✅ স্টক যোগ হয়েছে");shRender();
+};
+window._cart=window._cart||[];
+const cartQ=id=>window._cart.filter(c=>c.item===id).reduce((x,c)=>x+c.qty,0);
+const cartT=()=>window._cart.reduce((x,c)=>x+c.qty*c.rate,0);
+function vSale(R){
+ const hasAny=S().items.some(i=>R.items[i.id].stock>0);
+ return dl()+'<datalist id="shCust">'+[...new Set(S().sales.map(x=>nm(x.cust)).filter(Boolean))].map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist>'+
+ (hasAny||window._cart.length?'<div class="sh-box"><h3>💰 দোকানে বিক্রি</h3><label>তারিখ</label><input type="date" id="s_d" value="'+todayISO()+'">'+
+ '<label>ক্রেতার নাম <span style="opacity:.6">(নগদে ঐচ্ছিক • বাকিতে বাধ্যতামূলক)</span></label><input id="s_c" list="shCust" oninput="shCustPick()">'+
+ '<label>ফোন নাম্বার <span style="opacity:.6">(নগদে ঐচ্ছিক • বাকিতে বাধ্যতামূলক)</span></label><input id="s_ph" inputmode="tel" oninput="shPv()">'+
+ '<div class="sh-box" style="margin:12px 0 0;background:#0a131b"><h3>🛒 আইটেম (একাধিক দেওয়া যাবে)</h3><div id="s_add"></div><div id="s_cart"></div></div>'+
+ '<label>মোট টাকার মধ্যে পেলাম (খালি = পুরো টাকা)</label><input id="s_p" inputmode="decimal" oninput="shPv()">'+
+ '<div id="s_pm" style="display:none"><label>কবে দেওয়ার কথা (বাকির জন্য বাধ্যতামূলক)</label><input type="date" id="s_pd" oninput="shPv()"></div>'+
+ '<div class="sh-pv" id="s_pv"></div><button class="sh-btn o" onclick="shAddSale()">✅ বিক্রি সেভ</button></div>':'<div class="sh-box"><h3>💰 দোকানে বিক্রি</h3><div class="sh-em">স্টকে কোনো পণ্য নেই। আগে "➕ স্টক ইন" করুন</div></div>')+recent("sale");
+}
+window.shCartDraw=function(){
+ const R=calc(),S_=S(),ad=el("s_add"),ct=el("s_cart");if(!ad)return;
+ const opts=S_.items.filter(i=>R.items[i.id].stock-cartQ(i.id)>0.0001);
+ ad.innerHTML=opts.length?'<label>পণ্য</label><select id="s_i" onchange="shSelItem()">'+opts.map(i=>'<option value="'+i.id+'">'+esc(i.name)+' (বাকি স্টক '+fmt(R.items[i.id].stock-cartQ(i.id))+' '+esc(i.unit)+')</option>').join("")+'</select><div class="sh-r2"><div><label>পরিমাণ</label><input id="s_q" inputmode="decimal"></div><div><label>বিক্রির দর</label><input id="s_r" inputmode="decimal" value="'+(opts[0].sell||"")+'"></div></div><button class="sh-btn s" type="button" onclick="shAddLine()">➕ তালিকায় যোগ করুন</button>':'<div class="sh-em" style="padding:6px">আর কোনো পণ্যের স্টক নেই</div>';
+ ct.innerHTML=window._cart.length?'<div style="margin-top:10px">'+window._cart.map((c,k)=>{const i=S_.items.find(x=>x.id===c.item)||{name:"?",unit:""};return '<div class="sh-row"><div class="l"><b>'+(k+1)+'. '+esc(i.name)+'</b><small>'+fmt(c.qty)+' '+esc(i.unit)+' × '+money(c.rate)+'</small></div><div class="v">'+money(c.qty*c.rate)+'<button class="sh-x" type="button" onclick="shCartDel('+k+')">✕</button></div></div>'}).join("")+'</div>':'';
+ shPv();
+};
+window.shCartDel=function(k){window._cart.splice(k,1);shCartDraw()};
+window.shCustPick=function(){const n=nm(el("s_c").value),ph=calc().cPhone;for(const k in ph){if(same(k,n)&&!el("s_ph").value){el("s_ph").value=ph[k];break}}shPv()};
+window.shSelItem=function(){const i=S().items.find(x=>x.id===el("s_i").value);if(i)el("s_r").value=i.sell||""};
+function addLine(){
+ const sel=el("s_i");if(!sel)return false;const id=sel.value,q=num(el("s_q").value),r=num(el("s_r").value);
+ if(q<=0){showToast("পরিমাণ লিখুন");return false}if(r<=0){showToast("বিক্রির দর লিখুন");return false}
+ const av=calc().items[id].stock-cartQ(id);if(q>av+0.0001){showToast("স্টকে আর মাত্র "+fmt(av)+" আছে");return false}
+ const ex=window._cart.find(c=>c.item===id&&c.rate===r);if(ex)ex.qty+=q;else window._cart.push({item:id,qty:q,rate:r});
+ const it=S().items.find(x=>x.id===id);if(it&&!it.sell)it.sell=r;
+ return true;
+}
+window.shAddLine=function(){if(addLine())shCartDraw()};
+window.shPv=function(){
+ const pv=el("s_pv");if(!pv)return;const R=calc();
+ const t=cartT(),ps=el("s_p").value.trim(),p=ps===""?t:Math.min(num(ps),t);
+ let pr=0;window._cart.forEach(c=>{pr+=c.qty*(c.rate-R.items[c.item].avg)});
+ pv.innerHTML=window._cart.length?'আইটেম: <b>'+bn(window._cart.length)+'টা</b><br>মোট দাম: <b>'+money(t)+'</b> • লাভ: <b class="'+(pr<0?"sh-low":"sh-ok")+'">'+money(pr)+'</b><br>পেলাম: <b class="sh-ok">'+money(p)+'</b> • অবশিষ্ট বাকি: <b class="'+(t-p>0.0001?"sh-low":"")+'">'+money(t-p)+'</b>':'উপরে পণ্য, পরিমাণ ও দর দিয়ে "➕ তালিকায় যোগ করুন" চাপুন';
+ const pm=el("s_pm");if(pm)pm.style.display=(t-p>0.0001)?"block":"none";
+};
+window.shAddSale=function(){
+ const s=S();
+ if(el("s_q")&&(el("s_q").value.trim()||!window._cart.length)){if(!addLine())return}
+ if(!window._cart.length){showToast("কমপক্ষে একটা আইটেম দিন");return}
+ const t=cartT(),ps=el("s_p").value.trim(),paid=ps===""?t:Math.min(num(ps),t),c=nm(el("s_c").value),ph=nm(el("s_ph").value),pd=el("s_pd").value;
+ const due=t-paid>0.0001;
+ if(due){
+  if(!c){showToast("বাকি হলে ক্রেতার নাম লিখতেই হবে");return}
+  if(ph.replace(/[^0-9০-৯]/g,"").length<6){showToast("বাকি হলে ফোন নাম্বার লিখতেই হবে");return}
+  if(!pd){showToast("কবে দেবে সেই তারিখ দিন");return}
+ }
+ const inv=uid(),date=el("s_d").value||todayISO();let left=paid;
+ window._cart.forEach(l=>{const lt=l.qty*l.rate,lp=Math.min(left,lt);left-=lp;
+  s.sales.push({id:uid(),inv:inv,date:date,item:l.item,qty:l.qty,rate:l.rate,paid:lp,cust:c,phone:ph,promise:due?pd:""})});
+ window._cart=[];save();showToast("✅ বিক্রি সেভ হয়েছে");shRender();
+};
+function vDue(R){
+ const nmOf=id=>{const i=S().items.find(x=>x.id===id);return i?i.name:""};
+ const kc=Object.keys(R.cDue).sort((a,b)=>{const ea=(R.cEnt[a]||[{date:"9"}])[0].date,eb=(R.cEnt[b]||[{date:"9"}])[0].date;return ea<eb?-1:1});
+ const cust='<div class="sh-box"><h3>👥 ক্রেতার কাছে পাবো — মোট '+money(R.cDueT)+'</h3>'+(kc.length?kc.map(n=>{
+  const E=R.cEnt[n]||[],old=E.length?E[0].date:"",ph=R.cPhone[n]||"";
+  const pr=E.map(e=>e.promise).filter(Boolean).sort()[0]||"";const od=pr?dayN(pr):-1;
+  return '<div class="sh-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><div class="l"><b>'+esc(n)+'</b>'+(ph?' <a href="tel:'+esc(ph)+'" style="color:#93c5fd;text-decoration:none;font-size:12.5px">📞 '+esc(ph)+'</a>':'')+
+  '<small>'+(old?'📅 সবচেয়ে পুরনো বাকি: '+fd(old)+' • <b>'+bn(dayN(old))+' দিন আগের</b>':'')+'</small>'+
+  (pr?'<small class="'+(od>0?"sh-low":"")+'">⏰ দেওয়ার কথা: '+fd(pr)+(od>0?' • ⚠️ '+bn(od)+' দিন পার হয়ে গেছে':(od===0?' • আজই':' • আর '+bn(-od)+' দিন বাকি'))+'</small>':'')+'</div>'+
+  '<div class="v sh-low">'+money(R.cDue[n])+'<br><button class="sh-e" style="margin:4px 0 0" onclick="shPayForm(\'c\',\''+encodeURIComponent(n)+'\')">টাকা পেলাম</button></div></div>'+
+  (E.length?'<div style="margin-top:5px;padding:6px 8px;background:#ffffff08;border-radius:9px;font-size:11.5px;opacity:.85">'+E.map(e=>'• '+fd(e.date)+' — '+esc(nmOf(e.item))+' '+fmt(e.qty)+' — '+money(e.d)+(e.promise?' (দেবে '+fd(e.promise)+')':'')+' • '+bn(dayN(e.date))+' দিন আগে').join('<br>')+'</div>':'')+'</div>'}).join(""):'<div class="sh-em">কোনো বাকি নেই 👍</div>')+'</div>';
+ const sup=Object.keys(R.sDue).sort((a,b)=>R.sDue[b]-R.sDue[a]);
+ return cust+'<div id="shPay"></div><div class="sh-box"><h3>🚚 সরবরাহকারীকে দেবো — মোট '+money(R.sDueT)+'</h3>'+(sup.length?sup.map(n=>'<div class="sh-row"><div class="l"><b>'+esc(n)+'</b></div><div class="v sh-low">'+money(R.sDue[n])+'<button class="sh-e" onclick="shPayForm(\'s\',\''+encodeURIComponent(n)+'\')">টাকা দিলাম</button></div></div>').join(""):'<div class="sh-em">কোনো বাকি নেই 👍</div>')+'</div>';
+}
+window.shPayForm=function(kind,en){
+ const n=decodeURIComponent(en),R=calc(),T=kind==="c"?R.cDue:R.sDue;
+ el("shPay").innerHTML='<div class="sh-box"><h3>'+(kind==="c"?"💵 টাকা পেলাম — ":"💸 টাকা দিলাম — ")+esc(n)+'</h3><div class="sh-pv">বাকি: <b class="sh-low">'+money(T[n]||0)+'</b></div><label>তারিখ</label><input type="date" id="p_d" value="'+todayISO()+'"><label>টাকা</label><input id="p_a" inputmode="decimal" value="'+Math.round((T[n]||0)*100)/100+'"><button class="sh-btn" onclick="shPaySave(\''+kind+'\',\''+en+'\')">✅ সেভ</button></div>';
+ el("shPay").scrollIntoView({behavior:"smooth",block:"center"});
+};
+window.shPaySave=function(kind,en){
+ const n=decodeURIComponent(en),R=calc(),T=kind==="c"?R.cDue:R.sDue,a=num(el("p_a").value);
+ if(a<=0){showToast("টাকা লিখুন");return}if(a>(T[n]||0)+0.01){showToast("বাকির চেয়ে বেশি দেওয়া যাবে না");return}
+ S().pays.push({id:uid(),date:el("p_d").value||todayISO(),kind:kind,name:n,amount:a});
+ save();showToast("✅ সেভ হয়েছে");shRender();
+};
+function invs(){
+ const m={};S().sales.forEach(x=>{const k=x.inv||x.id;(m[k]=m[k]||{key:k,date:x.date,cust:x.cust,lines:[],total:0,paid:0}).lines.push(x)});
+ return Object.values(m).map(v=>{v.lines.forEach(x=>{v.total+=x.qty*x.rate;v.paid+=x.paid});return v});
+}
+function invRow(v){
+ const s=S(),nmOf=id=>{const i=s.items.find(x=>x.id===id);return i?i.name:"?"},un=id=>{const i=s.items.find(x=>x.id===id);return i?i.unit:""};
+ const d=v.total-v.paid;
+ return '<div class="sh-row" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><div class="l"><b>'+(v.cust?esc(v.cust):'নগদ ক্রেতা')+'</b><small>'+fd(v.date)+' • মোট '+money(v.total)+' • পেলাম '+money(v.paid)+(d>0.0001?' • <b class="sh-low">বাকি '+money(d)+'</b>':'')+'</small></div><div class="v">'+money(v.total)+'<button class="sh-x" onclick="shDel(\'sale\',\''+v.key+'\')">✕</button></div></div><div style="margin-top:4px;font-size:11.5px;opacity:.8">'+v.lines.map(x=>'• '+esc(nmOf(x.item))+' '+fmt(x.qty)+' '+esc(un(x.item))+' × '+money(x.rate)).join('<br>')+'</div></div>';
+}
+function recent(kind){
+ const s=S(),nmOf=id=>{const i=s.items.find(x=>x.id===id);return i?i.name:"?"},un=id=>{const i=s.items.find(x=>x.id===id);return i?i.unit:""};
+ if(kind==="sale"){const L=invs().sort((a,b)=>(b.date+b.key).localeCompare(a.date+a.key)).slice(0,8);
+  return '<div class="sh-box"><h3>🕘 সাম্প্রতিক বিক্রি</h3>'+(L.length?L.map(invRow).join(""):'<div class="sh-em">এখনো কিছু নেই</div>')+'</div>'}
+ const L=s.ins.slice().sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id)).slice(0,8);
+ return '<div class="sh-box"><h3>🕘 সাম্প্রতিক স্টক ইন</h3>'+(L.length?L.map(x=>row(kind,x,nmOf,un)).join(""):'<div class="sh-em">এখনো কিছু নেই</div>')+'</div>';
+}
+function row(kind,x,nmOf,un){
+ const t=x.qty*x.rate,d=t-x.paid;
+ return '<div class="sh-row"><div class="l"><b>'+esc(nmOf(x.item))+'</b> — '+fmt(x.qty)+' '+esc(un(x.item))+' × '+money(x.rate)+'<small>'+x.date+(x.sup?' • '+esc(x.sup):'')+(d>0.0001?' • বাকি '+money(d):'')+'</small></div><div class="v">'+money(t)+'<button class="sh-x" onclick="shDel(\''+kind+'\',\''+x.id+'\')">✕</button></div></div>';
+}
+window.shDel=async function(kind,id){
+ if(!await askConfirm(kind==="sale"?"এই পুরো বিক্রিটা (সব আইটেম) মুছবেন?":"এই এন্ট্রি মুছবেন?"))return;const s=S();
+ if(kind==="in"){
+  const x=s.ins.find(y=>y.id===id);if(x){const o=calc().items[x.item];if(o&&o.stock-x.qty<-0.0001){showToast("মুছলে স্টক মাইনাস হবে, আগে সেই বিক্রি মুছুন");return}}
+  s.ins=s.ins.filter(y=>y.id!==id);
+ }else if(kind==="sale")s.sales=s.sales.filter(y=>(y.inv||y.id)!==id);
+ else s.pays=s.pays.filter(y=>y.id!==id);
+ save();shRender();
+};
+function vHist(R){
+ const s=S(),nmOf=id=>{const i=s.items.find(x=>x.id===id);return i?i.name:"?"},un=id=>{const i=s.items.find(x=>x.id===id);return i?i.unit:""};
+ const all=[].concat(s.ins.map(x=>({k:"in",d:x.date,id:x.id,x})),invs().map(v=>({k:"sale",d:v.date,id:v.key,x:v})),s.pays.map(x=>({k:"pay",d:x.date,id:x.id,x}))).sort((a,b)=>(b.d+b.id).localeCompare(a.d+a.id)).slice(0,120);
+ return '<div class="sh-box"><h3>🧾 সব লেনদেন (সর্বশেষ ১২০টা)</h3>'+(all.length?all.map(e=>{
+  if(e.k==="pay")return '<div class="sh-row"><div class="l"><b>'+(e.x.kind==="c"?"💵 পেলাম":"💸 দিলাম")+' — '+esc(e.x.name)+'</b><small>'+e.x.date+'</small></div><div class="v">'+money(e.x.amount)+'<button class="sh-x" onclick="shDel(\'pay\',\''+e.id+'\')">✕</button></div></div>';
+  if(e.k==="sale")return '<div style="font-size:11px;opacity:.6;margin-top:4px">💰 বিক্রি</div>'+invRow(e.x);
+  return '<div style="font-size:11px;opacity:.6;margin-top:4px">➕ স্টক ইন</div>'+row("in",e.x,nmOf,un)}).join(""):'<div class="sh-em">এখনো কোনো লেনদেন নেই</div>')+'</div>';
+}
+/* ── ফার্মের হেডারে হোম বাটন + শুরুতেই বাছাই ── */
+function addBtn(){
+ if(el("homeBtn"))return;const h=document.querySelector("header .tbtn");if(!h)return;
+ const b=document.createElement("button");b.id="homeBtn";b.type="button";b.textContent="🏠 হোম";b.onclick=showHome;h.parentNode.insertBefore(b,h.parentNode.firstChild);
+}
+function boot(){try{addBtn()}catch(e){}showHome()}
+if(document.readyState==="complete")boot();else window.addEventListener("load",boot);
 })();
