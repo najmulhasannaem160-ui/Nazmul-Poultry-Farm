@@ -1522,7 +1522,7 @@ makePages();
  });
 })();
 window.expJump=function(id){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"})};
-const navItems=[["dashboard","🏠 ড্যাশবোর্ড"],["medschedule","💊 মেডিসিন শিডিউল"],["dailyfeed","🍽️ দৈনিক খাবার"],["analysis","📈 বিশ্লেষণ"],["farm","🐣 বাচ্চা ও মৃত"],["other","🧾 বিভিন্ন খরচ"],["vaccine","💉 ভ্যাকসিন"],["disease","🩺 রোগ ও প্রতিকার"],["feed","🌾 ফিড"],["medicine","💊 মেডিসিন"],["notes","📝 নোট"],["workers","👷 কর্মচারী"],["customers","👥 ক্রেতা"],["sales","💰 বিক্রি"],["othersales","🛒 অন্যান্য বিক্রি"],["report","📑 রিপোর্ট"],["batchcmp","📊 ব্যাচ তুলনা"],["daycmp","📆 দিনভিত্তিক তুলনা"],["batches","🗂️ সব ব্যাচ"]];
+const navItems=[["dashboard","🏠 ড্যাশবোর্ড"],["medschedule","💊 মেডিসিন শিডিউল"],["dailyfeed","🍽️ দৈনিক খাবার"],["analysis","📈 বিশ্লেষণ"],["farm","🐣 বাচ্চা ও মৃত"],["other","🧾 বিভিন্ন খরচ"],["vaccine","💉 ভ্যাকসিন"],["disease","🩺 রোগ ও প্রতিকার"],["feed","🌾 ফিড"],["medicine","💊 মেডিসিন"],["notes","📝 নোট"],["stock","📦 স্টক"],["workers","👷 কর্মচারী"],["customers","👥 ক্রেতা"],["sales","💰 বিক্রি"],["othersales","🛒 অন্যান্য বিক্রি"],["report","📑 রিপোর্ট"],["batchcmp","📊 ব্যাচ তুলনা"],["daycmp","📆 দিনভিত্তিক তুলনা"],["batches","🗂️ সব ব্যাচ"]];
 const navColors={disease:"linear-gradient(135deg,#e11d48,#9f1239)",fcr:"linear-gradient(135deg,#3d8bff,#1a5fff)",batchcmp:"linear-gradient(135deg,#8b5cf6,#6d28d9)",analysis:"linear-gradient(135deg,#0ea5e9,#0369a1)",dashboard:"linear-gradient(135deg,#6366f1,#4f46e5)",farm:"linear-gradient(135deg,#f59e0b,#d97706)",deaths:"linear-gradient(135deg,#ef4444,#b91c1c)",feed:"linear-gradient(135deg,#84cc16,#4d7c0f)",medicine:"linear-gradient(135deg,#a855f7,#7e22ce)",workers:"linear-gradient(135deg,#06b6d4,#0e7490)",other:"linear-gradient(135deg,#f97316,#c2410c)",litter:"linear-gradient(135deg,#a78bfa,#6d28d9)",rent:"linear-gradient(135deg,#14b8a6,#0f766e)",sales:"linear-gradient(135deg,#22c55e,#15803d)",othersales:"linear-gradient(135deg,#f43f5e,#be123c)",customers:"linear-gradient(135deg,#3b82f6,#1d4ed8)",medschedule:"linear-gradient(135deg,#ec4899,#9d174d)",dailyfeed:"linear-gradient(135deg,#f59e0b,#b45309)",vaccine:"linear-gradient(135deg,#22d3ee,#0891b2)",notes:"linear-gradient(135deg,#eab308,#a16207)",report:"linear-gradient(135deg,#0ea5e9,#0369a1)",batches:"linear-gradient(135deg,#8b5cf6,#6d28d9)"};
 const navBtn=(x,i)=>{
   const grad=navColors[x[0]]||"linear-gradient(135deg,#1aad6e,#0d8050)";
@@ -2580,7 +2580,7 @@ window.renderFarmDoc=function(){
   '<div class="fdoc-n">বয়স '+bn(r.age)+' দিন • রোস জাত, সিপি ফিডের স্ট্যান্ডার্ড ধরে হিসাব। এটা আগাম ইশারা, নিশ্চিত রোগ নির্ণয় নয়। ২৪ ঘণ্টায় না কমলে ডাক্তার দেখান।</div></div>';
 };
 {const _r=window.render;window.render=function(){let r=_r.apply(this,arguments);try{renderFarmDoc()}catch(e){console.error(e)}return r}}
-window.APP_VERSION="v138";
+window.APP_VERSION="v139";
 (function(){const d=document.getElementById("dashboard");if(d&&!document.getElementById("appVer")){const e=document.createElement("div");e.id="appVer";e.style.cssText="text-align:center;font-size:11px;color:#6f8794;margin:22px 0 8px";e.innerHTML='নাজমুল পোল্ট্রি ফার্ম • সংস্করণ '+window.APP_VERSION+'<br><button type="button" id="appUpd" style="margin-top:8px;border:1px solid #ffffff30;background:#ffffff10;color:#cfe9dc;border-radius:10px;padding:7px 14px;font:inherit;font-size:12px;cursor:pointer">🔄 নতুন সংস্করণ লোড (ডেটা থাকবে)</button>';d.appendChild(e);
  document.getElementById("appUpd").onclick=async function(){try{this.textContent="⏳ আপডেট হচ্ছে...";if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(_){}location.reload()}}})();
 /* কোনো কোড-ত্রুটি হলে আর চুপচাপ ব্যর্থ নয় — পর্দায় দেখাবে */
@@ -4406,4 +4406,81 @@ if(document.readyState==="complete")boot();else window.addEventListener("load",b
  const r0=window.renderAnExtra;
  window.addEventListener("load",()=>{try{window.anOrganize()}catch(e){}setTimeout(()=>{try{window.anOrganize()}catch(e){}},700)});
  try{window.anOrganize()}catch(e){}
+})();
+
+/* ══════ 📦 স্টক: ফিড একদিনে আসে, ধীরে ধীরে নেওয়া হয় ══════ */
+(function(){
+ const BN="০১২৩৪৫৬৭৮৯",bn=s=>String(s).replace(/\d/g,d=>BN[d]);
+ const el=id=>document.getElementById(id);
+ const num=v=>{v=String(v==null?"":v).replace(/[০-৯]/g,d=>BN.indexOf(d));return parseFloat(v)||0};
+ const fd=iso=>{if(!iso)return"";const p=String(iso).split("-");return p.length===3?bn(p[2]+"/"+p[1]+"/"+p[0]):iso};
+ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ const NAMES=["প্রি-স্টাটার","স্টাটার","গ্রোয়ার","ফিনিশার"];
+ function S(){if(!store.stock||!Array.isArray(store.stock.log))store.stock={log:[]};return store.stock}
+ let KIND="in",SEL=NAMES[0];
+ const sec=document.createElement("section");sec.id="stock";sec.className="page";
+ const nt=el("notes");nt.parentNode.insertBefore(sec,nt.nextSibling);
+ const st=document.createElement("style");st.textContent=`
+ #stock .sk-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+ #stock .sk-tabs button{border:1px solid #ffffff22;background:#ffffff0d;color:#cfe3d8;border-radius:14px;padding:11px 8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+ #stock .sk-tabs button.on.in{background:linear-gradient(135deg,#1aad6e,#0d8050);color:#fff;border-color:transparent}
+ #stock .sk-tabs button.on.out{background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;border-color:transparent}
+ #stock .sk-g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+ #stock .sk-k{background:linear-gradient(145deg,#131f29,#162430);border:1px solid #ffffff12;border-radius:14px;padding:9px 10px}
+ #stock .sk-k small{display:block;font-size:11px;opacity:.7}#stock .sk-k b{display:block;font-size:15.5px;margin-top:2px}
+ #stock .sk-k.g b{color:#6ee7a3}#stock .sk-k.o b{color:#fbbf24}#stock .sk-k.r b{color:#fca5a5}
+ #stock .sk-by{background:linear-gradient(145deg,#131f29,#162430);border:1px solid #ffffff12;border-radius:16px;padding:6px 12px;margin-bottom:12px}
+ #stock .sk-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed #ffffff14;font-size:13.5px}
+ #stock .sk-row:last-child{border:0}#stock .sk-row small{display:block;font-size:11.5px;opacity:.65}
+ #stock .sk-row .v{text-align:right;font-weight:700;white-space:nowrap}
+ #stock .sk-in{color:#6ee7a3}#stock .sk-out{color:#fbbf24}#stock .sk-low{color:#fca5a5}
+ #stock .sk-x{border:0;background:#ffffff12;color:#fca5a5;border-radius:8px;padding:4px 8px;font-size:12px;cursor:pointer;margin-left:6px}
+ #stock .sk-pv{margin-top:9px;padding:8px 10px;border-radius:10px;background:#ffffff0c;font-size:13px;line-height:1.5}
+ #stock .sk-h{font-weight:700;margin:14px 2px 8px;font-size:14.5px}
+ #stock .sk-em{text-align:center;opacity:.6;padding:16px 6px;font-size:13px}
+ #stock .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+ `;document.head.appendChild(st);
+ function calc(){
+  const L=S().log,by={};let ti=0,to=0;
+  L.forEach(x=>{const n=x.name||"ফিড";const o=by[n]=by[n]||{n:n,i:0,o:0};if(x.kind==="in"){o.i+=x.bags;ti+=x.bags}else{o.o+=x.bags;to+=x.bags}});
+  return{by:by,ti:ti,to:to,rest:ti-to};
+ }
+ const kg=()=>+state.feedBagKg>0?+state.feedBagKg:50;
+ function draw(){
+  const R=calc(),L=S().log.slice().sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));
+  const names=Object.keys(R.by);
+  sec.innerHTML='<div class="section">📦 ফিড স্টক</div>'+
+  '<div class="sk-g"><div class="sk-k g"><small>মোট এসেছে</small><b>'+bn(fmt(R.ti,1))+' বস্তা</b></div><div class="sk-k o"><small>এ পর্যন্ত নিয়েছি</small><b>'+bn(fmt(R.to,1))+' বস্তা</b></div><div class="sk-k '+(R.rest<0?"r":"g")+'"><small>এখন স্টকে</small><b>'+bn(fmt(R.rest,1))+' বস্তা</b></div></div>'+
+  (names.length?'<div class="sk-by">'+names.map(n=>{const o=R.by[n],r=o.i-o.o;return '<div class="sk-row"><div><b>🌾 '+esc(n)+'</b><small>এসেছে '+bn(fmt(o.i,1))+' • নিয়েছি '+bn(fmt(o.o,1))+'</small></div><div class="v '+(r<0?"sk-low":"")+'">'+bn(fmt(r,1))+' বস্তা<small>'+bn(fmt(r*kg(),0))+' কেজি</small></div></div>'}).join("")+'</div>':'')+
+  '<div class="sk-tabs"><button type="button" class="in'+(KIND==="in"?" on":"")+'" onclick="skKind(\'in\')">➕ ফিড এলো</button><button type="button" class="out'+(KIND==="out"?" on":"")+'" onclick="skKind(\'out\')">➖ ফিড নিলাম</button></div>'+
+  '<div class="form"><div class="fields"><label>তারিখ<input id="skDate" type="date" value="'+todayISO()+'"></label><label>বস্তা<input id="skBags" inputmode="decimal" placeholder="কত বস্তা" oninput="skPv()"></label></div>'+
+  '<label style="display:block;margin-top:8px">ফিডের নাম<input id="skName" value="'+esc(SEL)+'" oninput="skPv()"></label>'+
+  '<div class="chips">'+NAMES.map(n=>'<button type="button" class="chip'+(n===SEL?" sel":"")+'" onclick="skPick(\''+n+'\')">'+n+'</button>').join("")+'</div>'+
+  '<label style="display:block;margin-top:8px">নোট <span style="opacity:.6">(ঐচ্ছিক)</span><input id="skNote" placeholder="'+(KIND==="in"?"যেমন: কোম্পানি / গাড়ি":"যেমন: কাকে দিলাম / কোন শেডে")+'"></label>'+
+  '<div class="sk-pv" id="skPv"></div><button class="add" type="button" onclick="skAdd()">'+(KIND==="in"?"✅ স্টকে যোগ করুন":"✅ নেওয়া সংরক্ষণ করুন")+'</button></div>'+
+  '<div class="sk-h">🧾 আসা ও নেওয়ার তালিকা</div><div class="sk-by">'+(L.length?L.map(x=>'<div class="sk-row"><div><b class="'+(x.kind==="in"?"sk-in":"sk-out")+'">'+(x.kind==="in"?"➕ এলো":"➖ নিলাম")+'</b> • '+esc(x.name)+'<small>📅 '+fd(x.date)+(x.note?' • '+esc(x.note):'')+'</small></div><div class="v '+(x.kind==="in"?"sk-in":"sk-out")+'">'+bn(fmt(x.bags,1))+' বস্তা<button class="sk-x" type="button" onclick="skDel(\''+x.id+'\')">✕</button></div></div>').join(""):'<div class="sk-em">এখনও কিছু নেই</div>')+'</div>';
+  skPv();
+ }
+ window.skKind=function(k){KIND=k;draw()};
+ window.skPick=function(n){SEL=n;const i=el("skName");if(i)i.value=n;draw()};
+ window.skPv=function(){
+  const pv=el("skPv");if(!pv)return;const b=num(el("skBags").value),n=(el("skName").value||"").trim(),R=calc(),o=R.by[n];
+  const rest=o?o.i-o.o:0;
+  pv.innerHTML=(b>0?bn(fmt(b,1))+' বস্তা = <b>'+bn(fmt(b*kg(),0))+' কেজি</b><br>':'')+(KIND==="out"?(o?'এখন স্টকে: <b>'+bn(fmt(rest,1))+' বস্তা</b>'+(b>0?' → নেওয়ার পর <b class="'+(rest-b<0?"sk-low":"")+'">'+bn(fmt(rest-b,1))+'</b>':''):'এই নামে স্টক নেই'):(o?'এখন স্টকে: <b>'+bn(fmt(rest,1))+' বস্তা</b>':'নতুন ফিড যোগ হবে'));
+ };
+ window.skAdd=function(){
+  const b=num(el("skBags").value),n=(el("skName").value||"").trim();
+  if(!n){showToast("❌ ফিডের নাম দিন");return}if(b<=0){showToast("❌ কত বস্তা লিখুন");return}
+  if(KIND==="out"){const o=calc().by[n],rest=o?o.i-o.o:0;if(b>rest+0.0001){showToast("❌ স্টকে মাত্র "+bn(fmt(rest,1))+" বস্তা আছে");return}}
+  S().log.push({id:uid(),kind:KIND,date:el("skDate").value||todayISO(),name:n,bags:b,note:(el("skNote").value||"").trim()});
+  save();showToast(KIND==="in"?"✅ স্টকে যোগ হয়েছে":"✅ নেওয়া সংরক্ষণ হয়েছে");draw();
+ };
+ window.skDel=async function(id){
+  if(!await askConfirm("এই এন্ট্রি মুছবেন?"))return;
+  const s=S(),x=s.log.find(y=>y.id===id);
+  if(x&&x.kind==="in"){const o=calc().by[x.name];if(o&&o.i-x.bags<o.o-0.0001){showToast("❌ মুছলে স্টক মাইনাস হবে, আগে নেওয়া এন্ট্রি মুছুন");return}}
+  s.log=s.log.filter(y=>y.id!==id);save();draw();
+ };
+ const r0=window.render;window.render=function(){const x=r0.apply(this,arguments);try{draw()}catch(e){console.error(e)}return x};
+ try{draw()}catch(e){console.error(e)}
 })();
